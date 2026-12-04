@@ -47,9 +47,13 @@ def ablation_findings(data):
         ("unfrozen", "Unfreezing all encoder layers"),
     ]:
         delta = runs[name]["best"]["validation"]["roc_auc"] - reference
+        direction = "raised" if delta >= 0 else "lowered"
         sentences.append(
-            f"{factor} changed one-epoch validation ROC-AUC by {delta:+.4f}."
+            f"{factor} {direction} one-epoch validation ROC-AUC by {abs(delta):.4f}."
         )
+    sentences.append(
+        "Synthetic data and ranking loss therefore did not help in these one-epoch, single-seed runs."
+    )
     full = runs["full-unfrozen"]
     trajectory = ", ".join(
         f'{row["validation"]["roc_auc"]:.4f}' for row in full["history"]
@@ -64,7 +68,7 @@ def ablation_findings(data):
         sentences.append("The final epoch did not improve the selected checkpoint.")
     return (
         " ".join(sentences)
-        + " These single-seed, one-epoch comparisons are directional diagnostics, not significance tests. The three-epoch full-data run and smaller-data BERT pilot have different budgets and cannot isolate architecture or dataset-size effects."
+        + " The final model retains both components because the registered highest-validation-AUC selection rule selected the three-epoch full-data configuration among completed candidates. Matched full-data, three-epoch runs without synthetic data or ranking loss were not run; retaining them is not evidence of benefit at that budget. These single-seed comparisons do not establish significance. The smaller-data BERT pilot is not budget-matched and cannot isolate architecture effects."
     )
 
 

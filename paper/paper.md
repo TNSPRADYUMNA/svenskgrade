@@ -1,12 +1,12 @@
 # SvenskGrade: Swedish Grammaticality Scoring
 
-<b>Technical report, revised.</b> A reproducible compact scorer, controlled training ablations and explicit error/startup analysis.
+<b>Technical report.</b> A reproducible compact scorer, controlled training ablations and explicit error/startup analysis.
 
 ## 1. Approach and data
 
 We choose native Swedish encoders for CPU feasibility and direct scalar prediction. We fine-tune a single-logit encoder and apply sigmoid to estimate acceptability. The selected checkpoint has 16,083,841 parameters, below 1.3B. The registered experiments compare KBLab ELECTRA-small [1,2] with a bounded Swedish BERT-base pilot [4]. Real data is DaLAJ-GED-SuperLim 2.0 [3], CC BY 4.0. Binary labels map to heuristic 0.95/0.35 targets, not independently graded continuous grammar ratings.
 
-Unicode/whitespace normalization, corrected-variant grouping, contradictory-label removal and higher-priority held-out group exclusion preserve original partitions. The corrected pool has 38,301 training rows (4,222 tagged synthetic), 4,536 validation and 4,228 test rows. Validation/test hashes are unchanged. Learner-background metadata is omitted. Modal augmentation now uses explicit verb pairs (läsa/läser; vara/är), skipping adverbs and unknown words. The old unrestricted suffix rule manufactured non-words; it was removed before retraining. Other heuristic edits remain noisy.
+Unicode/whitespace normalization, corrected-variant grouping, contradictory-label removal and higher-priority held-out group exclusion preserve original partitions. The pool has 38,301 training rows (4,222 tagged synthetic), 4,536 validation and 4,228 test rows. Learner-background metadata is omitted. Synthetic rows comprise 2,959 duplicated-word cases (70.1%), 705 agreement, 529 gender and only 29 modal verb-form cases. Modal augmentation uses explicit verb pairs (läsa/läser; vara/är), skipping adverbs and unknown words. This narrow, imbalanced synthetic mix may introduce artifacts.
 
 ## 2. Training and experiment design
 
@@ -24,13 +24,13 @@ Seed 2026; AdamW 3e-5, weight decay .01, 10% warm-up/cosine decay, gradient clip
 
 ## 3. What did and did not work
 
-Removing synthetic examples changed one-epoch validation ROC-AUC by +0.0050. Removing ranking loss changed one-epoch validation ROC-AUC by +0.0095. Unfreezing all encoder layers changed one-epoch validation ROC-AUC by +0.0221. Full-data validation ROC-AUC by epoch: 0.9093, 0.9180, 0.9184; best epoch 3. These single-seed, one-epoch comparisons are directional diagnostics, not significance tests. The three-epoch full-data run and smaller-data BERT pilot have different budgets and cannot isolate architecture or dataset-size effects.
+Removing synthetic examples raised one-epoch validation ROC-AUC by 0.0050. Removing ranking loss raised one-epoch validation ROC-AUC by 0.0095. Unfreezing all encoder layers raised one-epoch validation ROC-AUC by 0.0221. Synthetic data and ranking loss therefore did not help in these one-epoch, single-seed runs. Full-data validation ROC-AUC by epoch: 0.9093, 0.9180, 0.9184; best epoch 3. The final model retains both components because the registered highest-validation-AUC selection rule selected the three-epoch full-data configuration among completed candidates. Matched full-data, three-epoch runs without synthetic data or ranking loss were not run; retaining them is not evidence of benefit at that budget. These single-seed comparisons do not establish significance. The smaller-data BERT pilot is not budget-matched and cannot isolate architecture effects.
 
 Candidate <b>full-unfrozen</b>, epoch 3, maximized DaLAJ validation ROC-AUC across the registered completed runs. It uses 38,301 rows and 16,083,841 trainable parameters. Selection never reads organizer test data. Exact configurations, histories, group IDs, seeds and hashes are public. All runs used local CPU; no CUDA device was available. GPU hardware performance was not evaluated.
 
 ## 4. Final evaluation
 
-The unchanged organizer harness [5] runs the required JSONL predictor and times imports, model loading and inference. Both DaLAJ and public assignment tests were evaluated for v1 and are reused here for post-selection diagnostics. Only DaLAJ validation selects the model. The private assignment test remains unavailable.
+The unchanged organizer harness [5] runs the required JSONL predictor and times imports, model loading and inference. The reported test sets, including the public assignment test, were seen more than once and serve as post-selection diagnostics. Only DaLAJ validation selects the model. The private assignment test remains unavailable.
 
 | Evaluation | N | Spearman | ROC-AUC |
 | --- | --- | --- | --- |
@@ -42,23 +42,23 @@ The unchanged organizer harness [5] runs the required JSONL predictor and times 
 
 ## 5. Startup and inference speed
 
-On 13th Gen Intel(R) Core(TM) i7-1355U, Windows-10-10.0.26300-SP0, four model-inference threads, the organizer measured 0.9s and 8336 samples/minute for 120 texts. The 4,228-text test took 15.62s (16240/minute). We profile three sequential cold subprocesses per backend on the same 120 validation texts, with local FP32 weights and no concurrent training. Median PyTorch startup-plus-inference: 11.099s; ONNX: 1.049s. Stage timings separate imports, loading and scoring. Maximum score difference: 0.00000168. CPU ONNX avoids heavy training-library imports; CUDA is automatically selected when supported, but was not hardware-tested. The external baseline's 714/minute used different hardware, so it is not a controlled speed comparison.
+Our local run of the unchanged organizer script on a 13th Gen Intel(R) Core(TM) i7-1355U laptop (Windows-10-10.0.26300-SP0), with four model-inference threads, measured 0.9s and 8336 samples/minute for 120 texts. The 4,228-text test took 15.62s (16240/minute). We profile three sequential cold subprocesses per backend on the same 120 validation texts, with local FP32 weights and no concurrent training. Median PyTorch startup-plus-inference: 11.099s; ONNX: 1.049s. Stage timings separate imports, loading and scoring. Maximum score difference: 0.00000168. CPU ONNX avoids heavy training-library imports; CUDA is automatically selected when supported, but was not hardware-tested. The external baseline's 714/minute used different hardware, so it is not a controlled speed comparison.
 
 Long texts use complete 128-token windows with overlap 32; score = .75 window mean + .25 minimum. This fixed rule can miss cross-window/discourse errors. The same HF weights are exported in FP32; export/reload tests cover empty and long text. Prediction errors are reported explicitly.
 
 ## 6. Verified misses and remaining limits
 
-The original model scored 16/60 poor public texts above .8; its maximum was .883900. Revised: 13/60 above .8, maximum 0.929937. Four public-assignment examples, verified against organizer labels, illustrate remaining misses in ordinary/formal Swedish.
+The model scores 13/60 poor public texts above .8; the maximum across all public texts is 0.929937. Four public-assignment examples, verified against organizer labels, illustrate remaining misses in ordinary/formal Swedish.
 
-| Organizer-labelled poor text | Issue | Old | Revised |
-| --- | --- | --- | --- |
-| Bil stod parkerad utanför huset hela natten. | missing article in ordinary prose | 0.88 | 0.92 |
-| Oss två borde prata. | subject pronoun case in formal Swedish | 0.88 | 0.91 |
-| Fönstren är smutsig. | plural agreement | 0.88 | 0.93 |
-| Företaget planerar att anställa mer utvecklare nästa år. | mer instead of fler for countable plural | 0.87 | 0.92 |
+| Organizer-labelled poor text | Issue | Score |
+| --- | --- | --- |
+| Bil stod parkerad utanför huset hela natten. | missing article in ordinary prose | 0.92 |
+| Oss två borde prata. | subject pronoun case in formal Swedish | 0.91 |
+| Fönstren är smutsig. | plural agreement | 0.93 |
+| Företaget planerar att anställa mer utvecklare nästa år. | mer instead of fler for countable plural | 0.92 |
 
 
-The earlier paper's malformed DaLAJ sentences labelled good are removed as model-error evidence: their low scores may expose annotation noise. Binary/heuristic targets do not calibrate continuous scores. Label noise, register/domain cues, imperfect corruptions and cross-window errors remain. One seed and short ablations cannot establish significance or later convergence; the smaller-budget BERT pilot does not isolate architecture effects. The inspected public set is small. Not intended for consequential learner assessment.
+Binary/heuristic targets do not calibrate continuous scores. Label noise, register/domain cues, imperfect corruptions and cross-window errors remain. One seed and short ablations cannot establish significance or later convergence; the smaller-budget BERT pilot does not isolate architecture effects. The public set is small. Not intended for consequential learner assessment.
 
 [1] KBLab. Swedish ELECTRA-small discriminator. https://huggingface.co/KBLab/electra-small-swedish-cased-discriminator . Revision fe42404c3238a1fccb8e8d8119f3721eb4ac7792.
 

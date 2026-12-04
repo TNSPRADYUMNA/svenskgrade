@@ -1,4 +1,4 @@
-"""Build the two-page corrected paper plus references from actual experiment files."""
+"""Build the two-page technical paper plus references from actual experiment files."""
 
 from html import escape
 from pathlib import Path
@@ -84,14 +84,14 @@ def build():
 
     story.append(Paragraph("SvenskGrade: Swedish<br/>Grammaticality Scoring", title))
     paragraph(
-        "<b>Technical report, revised.</b> A reproducible compact scorer, controlled training ablations and explicit error/startup analysis."
+        "<b>Technical report.</b> A reproducible compact scorer, controlled training ablations and explicit error/startup analysis."
     )
     section(
         "1. Approach and data",
         f"We choose native Swedish encoders for CPU feasibility and direct scalar prediction. We fine-tune a single-logit encoder and apply sigmoid to estimate acceptability. The selected checkpoint has {c['parameters']:,} parameters, below 1.3B. The registered experiments compare KBLab ELECTRA-small [1,2] with a bounded Swedish BERT-base pilot [4]. Real data is DaLAJ-GED-SuperLim 2.0 [3], CC BY 4.0. Binary labels map to heuristic 0.95/0.35 targets, not independently graded continuous grammar ratings.",
     )
     paragraph(
-        f"Unicode/whitespace normalization, corrected-variant grouping, contradictory-label removal and higher-priority held-out group exclusion preserve original partitions. The corrected pool has {d['provenance']['counts']['train']:,} training rows ({d['provenance']['synthetic_training_rows']:,} tagged synthetic), 4,536 validation and 4,228 test rows. Validation/test hashes are unchanged. Learner-background metadata is omitted. Modal augmentation now uses explicit verb pairs (läsa/läser; vara/är), skipping adverbs and unknown words. The old unrestricted suffix rule manufactured non-words; it was removed before retraining. Other heuristic edits remain noisy."
+        f"Unicode/whitespace normalization, corrected-variant grouping, contradictory-label removal and higher-priority held-out group exclusion preserve original partitions. The pool has {d['provenance']['counts']['train']:,} training rows ({d['provenance']['synthetic_training_rows']:,} tagged synthetic), 4,536 validation and 4,228 test rows. Learner-background metadata is omitted. Synthetic rows comprise 2,959 duplicated-word cases (70.1%), 705 agreement, 529 gender and only 29 modal verb-form cases. Modal augmentation uses explicit verb pairs (läsa/läser; vara/är), skipping adverbs and unknown words. This narrow, imbalanced synthetic mix may introduce artifacts."
     )
     section(
         "2. Training and experiment design",
@@ -109,7 +109,7 @@ def build():
     story.append(Paragraph("Evaluation, speed and limitations", title))
     section(
         "4. Final evaluation",
-        "The unchanged organizer harness [5] runs the required JSONL predictor and times imports, model loading and inference. Both DaLAJ and public assignment tests were evaluated for v1 and are reused here for post-selection diagnostics. Only DaLAJ validation selects the model. The private assignment test remains unavailable.",
+        "The unchanged organizer harness [5] runs the required JSONL predictor and times imports, model loading and inference. The reported test sets, including the public assignment test, were seen more than once and serve as post-selection diagnostics. Only DaLAJ validation selects the model. The private assignment test remains unavailable.",
     )
     table(
         [
@@ -129,32 +129,31 @@ def build():
     profile = d["profile"]["backends"]
     section(
         "5. Startup and inference speed",
-        f"On {escape(c['cpu'])}, {escape(c['platform'])}, four model-inference threads, the organizer measured {p['organizer_reported_seconds']:.1f}s and {p['organizer_reported_samples_per_minute']:.0f} samples/minute for 120 texts. The 4,228-text test took {t['cold_seconds']:.2f}s ({t['samples_per_minute']:.0f}/minute). We profile three sequential cold subprocesses per backend on the same 120 validation texts, with local FP32 weights and no concurrent training. Median PyTorch startup-plus-inference: {profile['torch']['median_cold_seconds']:.3f}s; ONNX: {profile['onnx']['median_cold_seconds']:.3f}s. Stage timings separate imports, loading and scoring. Maximum score difference: {d['profile']['max_prediction_difference']:.8f}. CPU ONNX avoids heavy training-library imports; CUDA is automatically selected when supported, but was not hardware-tested. The external baseline's 714/minute used different hardware, so it is not a controlled speed comparison.",
+        f"Our local run of the unchanged organizer script on a {escape(c['cpu'])} laptop ({escape(c['platform'])}), with four model-inference threads, measured {p['organizer_reported_seconds']:.1f}s and {p['organizer_reported_samples_per_minute']:.0f} samples/minute for 120 texts. The 4,228-text test took {t['cold_seconds']:.2f}s ({t['samples_per_minute']:.0f}/minute). We profile three sequential cold subprocesses per backend on the same 120 validation texts, with local FP32 weights and no concurrent training. Median PyTorch startup-plus-inference: {profile['torch']['median_cold_seconds']:.3f}s; ONNX: {profile['onnx']['median_cold_seconds']:.3f}s. Stage timings separate imports, loading and scoring. Maximum score difference: {d['profile']['max_prediction_difference']:.8f}. CPU ONNX avoids heavy training-library imports; CUDA is automatically selected when supported, but was not hardware-tested. The external baseline's 714/minute used different hardware, so it is not a controlled speed comparison.",
     )
     paragraph(
         "Long texts use complete 128-token windows with overlap 32; score = .75 window mean + .25 minimum. This fixed rule can miss cross-window/discourse errors. The same HF weights are exported in FP32; export/reload tests cover empty and long text. Prediction errors are reported explicitly."
     )
     section(
         "6. Verified misses and remaining limits",
-        f"The original model scored 16/60 poor public texts above .8; its maximum was .883900. Revised: {d['misses']['poor_above_0_8']}/60 above .8, maximum {d['misses']['maximum_score']:.6f}. Four public-assignment examples, verified against organizer labels, illustrate remaining misses in ordinary/formal Swedish.",
+        f"The model scores {d['misses']['poor_above_0_8']}/60 poor public texts above .8; the maximum across all public texts is {d['misses']['maximum_score']:.6f}. Four public-assignment examples, verified against organizer labels, illustrate remaining misses in ordinary/formal Swedish.",
     )
     table(
         [
-            ["Organizer-labelled poor text", "Issue", "Old", "Revised"],
+            ["Organizer-labelled poor text", "Issue", "Score"],
             *[
                 [
                     r["text"],
                     r["problem"],
-                    f'{next(old["prediction"] for old in d["previous"]["examples"] if old["id"]==r["id"]):.2f}',
                     f'{r["prediction"]:.2f}',
                 ]
                 for r in d["misses"]["examples"]
             ],
         ],
-        [255, 145, 40, 50],
+        [285, 155, 50],
     )
     paragraph(
-        "The earlier paper's malformed DaLAJ sentences labelled good are removed as model-error evidence: their low scores may expose annotation noise. Binary/heuristic targets do not calibrate continuous scores. Label noise, register/domain cues, imperfect corruptions and cross-window errors remain. One seed and short ablations cannot establish significance or later convergence; the smaller-budget BERT pilot does not isolate architecture effects. The inspected public set is small. Not intended for consequential learner assessment."
+        "Binary/heuristic targets do not calibrate continuous scores. Label noise, register/domain cues, imperfect corruptions and cross-window errors remain. One seed and short ablations cannot establish significance or later convergence; the smaller-budget BERT pilot does not isolate architecture effects. The public set is small. Not intended for consequential learner assessment."
     )
     story.append(PageBreak())
     story.append(Paragraph("References and artifacts", title))
@@ -174,7 +173,7 @@ def build():
         canvas.line(49, 40, A4[0] - 49, 40)
         canvas.setFont("Vera", 8)
         canvas.drawString(
-            49, 27, "SvenskGrade | Revised reproducible experiment report"
+            49, 27, "SvenskGrade | Reproducible experiment report"
         )
         canvas.drawRightString(A4[0] - 49, 27, str(doc.page))
 
