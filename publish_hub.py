@@ -14,7 +14,7 @@ from sg.common import ROOT, SETTINGS, save_json, sha256
 
 
 def publish(api, namespace):
-    ready = json.loads((ROOT / "cache/publish-ready.json").read_text())
+    ready = json.loads((ROOT / "cache/publish-ready.json").read_text(encoding="utf-8"))
     for relative, expected in ready["sha256"].items():
         if sha256(ROOT / relative) != expected:
             raise ValueError(f"Publication artifact changed: {relative}")

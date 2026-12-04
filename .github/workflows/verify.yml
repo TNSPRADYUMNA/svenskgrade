@@ -25,5 +25,5 @@ jobs:
           python-version: '3.11'
           cache: pip
       - run: pip install -r requirements-cpu.lock
-      - name: Check published artifact when manifest exists
-        run: python verify_release.py --allow-unpublished
+      - name: Verify public model and dataset anonymously
+        run: python verify_release.py

@@ -1,0 +1,11 @@
+{
+  "samples": 4228,
+  "spearman": 0.6489884789957882,
+  "roc_auc": 0.8747574412839467,
+  "mae": 0.17380341787240133,
+  "cold_seconds": 30.79280120000476,
+  "samples_per_minute": 8238.28914921715,
+  "platform": "Windows-10-10.0.26300-SP0",
+  "cpu": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel",
+  "timing_scope": "Entire predict.py subprocess, including imports, model loading, tokenization and scoring"
+}

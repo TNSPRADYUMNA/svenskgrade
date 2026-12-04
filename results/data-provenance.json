@@ -1,0 +1,42 @@
+{
+  "source_url": "https://svn.spraakbanken.gu.se/sb-arkiv/pub/dalaj/dalaj-ged-superlim/dalaj-ged-superlim.zip",
+  "source_sha256": "7f40e1ea3ac11bb33263d1b81f4158ff9b438d3263006362247072acf95f0146",
+  "license": "cc-by-4.0",
+  "seed": 2026,
+  "source_counts": {
+    "train": 35581,
+    "validation": 4702,
+    "test": 4371
+  },
+  "dropped": {
+    "conflicting_text_labels": 1630,
+    "duplicate_normalized_text": 148,
+    "heldout_related_group": 33
+  },
+  "synthetic_training_rows": 4199,
+  "counts": {
+    "train": 38278,
+    "validation": 4536,
+    "test": 4228
+  },
+  "class_counts": {
+    "train": {
+      "poor": 21490,
+      "good": 16788
+    },
+    "validation": {
+      "poor": 2185,
+      "good": 2351
+    },
+    "test": {
+      "good": 2153,
+      "poor": 2075
+    }
+  },
+  "sha256": {
+    "train": "2365c3dc0b8cbbf6c61a5e4534035fca37ea1bb1f4a60c7a0e857abc5751f015",
+    "validation": "65eee94d793ed1ae4df73456cf174910db1035692f1313b183e7e1653b69049d",
+    "test": "0af9cac9b709954493bb1f2308c4fb6454b289f97666317dff14821e482c461c"
+  },
+  "score_policy": "Heuristic 0.95 correct / 0.35 incorrect; source annotations are binary, not continuous grammar ratings"
+}

@@ -8,12 +8,12 @@ from sg.common import ROOT, SETTINGS, read_jsonl, save_json
 
 
 def build():
-    selection = json.loads((ROOT / "results/selection.json").read_text())
-    configuration = json.loads((ROOT / "results/training-config.json").read_text())
-    lexical = json.loads((ROOT / "results/lexical-validation.json").read_text())
-    dalaj = json.loads((ROOT / "results/dalaj-test.json").read_text())
-    public = json.loads((ROOT / "results/public-test.json").read_text())
-    overlap = json.loads((ROOT / "results/public-overlap-audit.json").read_text())
+    selection = json.loads((ROOT / "results/selection.json").read_text(encoding="utf-8"))
+    configuration = json.loads((ROOT / "results/training-config.json").read_text(encoding="utf-8"))
+    lexical = json.loads((ROOT / "results/lexical-validation.json").read_text(encoding="utf-8"))
+    dalaj = json.loads((ROOT / "results/dalaj-test.json").read_text(encoding="utf-8"))
+    public = json.loads((ROOT / "results/public-test.json").read_text(encoding="utf-8"))
+    overlap = json.loads((ROOT / "results/public-overlap-audit.json").read_text(encoding="utf-8"))
     table = (
         "| Evaluation | Samples | Spearman | ROC-AUC |\n| --- | ---: | ---: | ---: |\n"
     )

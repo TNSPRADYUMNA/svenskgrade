@@ -12,7 +12,7 @@ from sklearn.metrics import roc_auc_score
 from sg.common import ROOT, read_jsonl, save_json, sha256
 
 if __name__ == "__main__":
-    selection = json.loads((ROOT / "results/selection.json").read_text())
+    selection = json.loads((ROOT / "results/selection.json").read_text(encoding="utf-8"))
     if sha256(ROOT / "model/model.safetensors") != selection["model_sha256"]:
         raise ValueError("Selected model weights changed before organizer evaluation")
     subprocess.run([sys.executable, str(ROOT / "fetch_public_test.py")], check=True)

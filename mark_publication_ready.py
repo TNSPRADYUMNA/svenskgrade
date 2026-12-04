@@ -23,7 +23,7 @@ if __name__ == "__main__":
                 raise ValueError(
                     f"Potential credential found in publication file: {path.name}"
                 )
-    selection = json.loads((ROOT / "results/selection.json").read_text())
+    selection = json.loads((ROOT / "results/selection.json").read_text(encoding="utf-8"))
     if sha256(ROOT / "model/model.safetensors") != selection["model_sha256"]:
         raise ValueError("Model differs from frozen selection")
     names = [

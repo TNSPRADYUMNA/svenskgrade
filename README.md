@@ -55,7 +55,7 @@ Output contains the same ID and one finite floating-point score:
 
 The value above illustrates the file format, not a measured prediction. The predictor reads UTF-8 JSONL, preserves ID values and line order, and writes the output atomically. It does not replace malformed records with invented scores. Empty/whitespace-only text has an explicit score of zero. A line over two million characters is rejected rather than silently cut off.
 
-Inference defaults to CPU, four PyTorch threads and batches of 32 texts. Optional flags: `--model PATH_OR_HUB_ID`, `--batch-size`, `--threads`, `--device cpu|cuda`. A local `model/` checkpoint is preferred. After Hub publication, `hub_manifest.json` pins the exact released model revision for automatic download when no local checkpoint is present. There is no random-model, lexical-model or rule-based fallback if the trained checkpoint is missing.
+Inference defaults to CPU, four PyTorch threads and forward batches of 32 windows. A bounded 256-text input buffer permits useful length sorting while preserving output order. Optional flags: `--model PATH_OR_HUB_ID`, `--batch-size`, `--threads`, `--device cpu|cuda`. A local `model/` checkpoint is preferred. After Hub publication, `hub_manifest.json` pins the exact released model revision for automatic download when no local checkpoint is present. There is no random-model, lexical-model or rule-based fallback if the trained checkpoint is missing.
 
 Texts are tokenized without truncation, split into overlapping 128-token windows with 32-token overlap, and scored in length-sorted batches. All windows are processed. The text score is `0.75 × mean(window_scores) + 0.25 × min(window_scores)`. The weighting is fixed in advance, not tuned on the organizer's test set. A single-window input keeps its original score. This helps reduce dilution of one bad span in a long passage, but does not solve discourse-level grammar.
 
@@ -102,6 +102,17 @@ Tests cover JSONL IDs and Unicode, malformed input, atomic output behavior, comp
 
 ## Publication
 
-The intended Hub namespace is `pradyumna123456`. `publish_hub.py --namespace pradyumna123456 --use-local-login` uses the local Hugging Face login without storing credentials in this repository. Publication checks artifact hashes before uploading the dataset and model. `hub_manifest.json` is written only after successful uploads and records the actual Hub revisions.
+The public [trained model](https://huggingface.co/pradyumna123456/svenskgrade-electra-small) and [training dataset](https://huggingface.co/datasets/pradyumna123456/svenskgrade-dalaj) are available without sign-in. See [SUBMISSION.md](SUBMISSION.md) for all four submission items and exact published revisions.
 
-Code: https://github.com/TNSPRADYUMNA/svenskgrade . The final submission links and paper are recorded after the evaluated artifacts are published. Never place access tokens in code, configuration files, model cards or commit history.
+`publish_hub.py --namespace pradyumna123456 --use-local-login` uses the local Hugging Face login without storing credentials in this repository. Publication checks artifact hashes before uploading the dataset and model. `hub_manifest.json` is written only after successful uploads and records the actual Hub revisions. Never place access tokens in code, configuration files, model cards or commit history.
+
+## Measured submission results
+
+| Evaluation | Samples | Spearman | ROC-AUC |
+| --- | ---: | ---: | ---: |
+| Lexical / DaLAJ validation | 4,536 | 0.550 | 0.818 |
+| ELECTRA / DaLAJ validation | 4,536 | 0.660 | 0.881 |
+| ELECTRA / cleaned DaLAJ test | 4,228 | 0.649 | 0.875 |
+| ELECTRA / organizer public test | 120 | 0.741 | 0.905 |
+
+The unchanged organizer harness measured **555 samples/minute** including model loading on the recorded CPU. See [EXPERIMENTS.md](EXPERIMENTS.md) and [the short paper](paper/paper.pdf) for scope, failure analysis and reproduction. Private-test performance is unknown.

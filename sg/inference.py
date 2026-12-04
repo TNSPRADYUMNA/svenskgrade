@@ -93,7 +93,7 @@ def load_model(identifier=None, device="cpu"):
             import json
 
             manifest = ROOT / "hub_manifest.json"
-            publication = json.loads(manifest.read_text()) if manifest.exists() else {}
+            publication = json.loads(manifest.read_text(encoding="utf-8")) if manifest.exists() else {}
             if not publication.get("published"):
                 raise FileNotFoundError(
                     "No trained local model. Run train.py, or download the published model when hub_manifest.json is available."

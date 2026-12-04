@@ -1,0 +1,9 @@
+{
+  "samples": 120,
+  "spearman": 0.7408468083812517,
+  "roc_auc": 0.9047222222222222,
+  "organizer_reported_seconds": 13.0,
+  "organizer_reported_samples_per_minute": 555.0,
+  "timing_scope": "Unmodified organizer evaluate.py; cold predict.py subprocess including model loading; printed time rounded to 0.1 second",
+  "model_sha256": "1f24ce0acf8f92768aa65ab7c7c1c7559000102d7c5596f8d21d759c0dfe1461"
+}

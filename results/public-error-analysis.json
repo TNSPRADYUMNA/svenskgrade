@@ -1,0 +1,44 @@
+[
+  {
+    "id": 75,
+    "score": 0.2,
+    "label": "poor",
+    "prediction": 0.8557525277137756,
+    "absolute_error": 0.6557525277137757
+  },
+  {
+    "id": 395,
+    "score": 0.35,
+    "label": "poor",
+    "prediction": 0.8821589946746826,
+    "absolute_error": 0.5321589946746826
+  },
+  {
+    "id": 97,
+    "score": 0.35,
+    "label": "poor",
+    "prediction": 0.8440284729003906,
+    "absolute_error": 0.49402847290039065
+  },
+  {
+    "id": 325,
+    "score": 0.4,
+    "label": "poor",
+    "prediction": 0.8820050358772278,
+    "absolute_error": 0.48200503587722776
+  },
+  {
+    "id": 134,
+    "score": 0.4,
+    "label": "poor",
+    "prediction": 0.8788804411888123,
+    "absolute_error": 0.47888044118881223
+  },
+  {
+    "id": 590,
+    "score": 0.4,
+    "label": "poor",
+    "prediction": 0.8745827674865723,
+    "absolute_error": 0.47458276748657224
+  }
+]

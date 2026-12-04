@@ -25,18 +25,18 @@ from sg.common import ROOT, read_jsonl, save_json, sha256
 
 
 def build():
-    selection = json.loads((ROOT / "results/selection.json").read_text())
-    config = json.loads((ROOT / "results/training-config.json").read_text())
-    lexical = json.loads((ROOT / "results/lexical-validation.json").read_text())
-    dalaj = json.loads((ROOT / "results/dalaj-test.json").read_text())
-    public = json.loads((ROOT / "results/public-test.json").read_text())
-    diagnostics = json.loads((ROOT / "results/dalaj-test-examples.json").read_text())
+    selection = json.loads((ROOT / "results/selection.json").read_text(encoding="utf-8"))
+    config = json.loads((ROOT / "results/training-config.json").read_text(encoding="utf-8"))
+    lexical = json.loads((ROOT / "results/lexical-validation.json").read_text(encoding="utf-8"))
+    dalaj = json.loads((ROOT / "results/dalaj-test.json").read_text(encoding="utf-8"))
+    public = json.loads((ROOT / "results/public-test.json").read_text(encoding="utf-8"))
+    diagnostics = json.loads((ROOT / "results/dalaj-test-examples.json").read_text(encoding="utf-8"))
     errors = sorted(
         [row for row in diagnostics if len(row["text"]) <= 160],
         key=lambda row: row["absolute_error"],
         reverse=True,
     )
-    provenance = json.loads((ROOT / "data/processed/provenance.json").read_text())
+    provenance = json.loads((ROOT / "data/processed/provenance.json").read_text(encoding="utf-8"))
     folder = ROOT / "paper"
     folder.mkdir(exist_ok=True)
     fonts = Path(reportlab_file).parent / "fonts"

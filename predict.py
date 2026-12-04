@@ -86,7 +86,8 @@ def main():
 
             for row in read_records(source):
                 pending.append(row)
-                if len(pending) == args.batch_size:
+                # A bounded buffer makes length sorting useful even when most texts need one window.
+                if len(pending) == max(256, args.batch_size):
                     flush()
                     pending.clear()
             if pending:

@@ -24,7 +24,7 @@ if __name__ == "__main__":
             )
             raise SystemExit(0)
         raise FileNotFoundError("No successful publication manifest")
-    publication = json.loads(manifest.read_text())
+    publication = json.loads(manifest.read_text(encoding="utf-8"))
     api = HfApi(token=False)
     model_info = api.model_info(
         publication["model_id"], revision=publication["model_revision"]

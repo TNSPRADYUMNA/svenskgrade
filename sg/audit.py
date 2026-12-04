@@ -9,7 +9,7 @@ def audit_data(folder=None):
     import json
 
     folder = Path(folder or ROOT / "data/processed")
-    provenance = json.loads((folder / "provenance.json").read_text())
+    provenance = json.loads((folder / "provenance.json").read_text(encoding="utf-8"))
     previous_groups, previous_texts, previous_ids = set(), set(), set()
     counts = {}
     for split in ("train", "validation", "test"):

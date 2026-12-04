@@ -145,8 +145,15 @@ def test_hf_reload_and_batch_scoring(tiny_model):
 
 def test_predict_interface_and_atomic_error(tiny_model, tmp_path):
     source, target = tmp_path / "test.jsonl", tmp_path / "scores.jsonl"
+    expected_ids = [1, "två", *range(2, 270)]
     source.write_text(
-        '{"id":1,"text":"Den gamla bron."}\n{"id":"två","text":"Jag läser svenska."}\n',
+        "\n".join(
+            json.dumps(
+                {"id": identifier, "text": "Den gamla bron."}, ensure_ascii=False
+            )
+            for identifier in expected_ids
+        )
+        + "\n",
         encoding="utf-8",
     )
     command = [
@@ -163,7 +170,7 @@ def test_predict_interface_and_atomic_error(tiny_model, tmp_path):
     ]
     subprocess.run(command, check=True, timeout=60)
     rows = read_jsonl(target)
-    assert [row["id"] for row in rows] == [1, "två"]
+    assert [row["id"] for row in rows] == expected_ids
     assert all(set(row) == {"id", "score"} and 0 <= row["score"] <= 1 for row in rows)
     original = target.read_bytes()
     source.write_text(
