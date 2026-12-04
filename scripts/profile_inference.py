@@ -27,7 +27,7 @@ if __name__ == "__main__":
         "samples": len(rows),
         "cpu": platform.processor(),
         "platform": platform.platform(),
-        "scope": "Sequential cold subprocesses on the same 120 validation texts, local FP32 weights, no network. Runtime repeated three times; not the organizer laptop benchmark.",
+        "scope": f"Sequential cold subprocesses on the same 120 validation texts, local FP32 weights, no network. Repeats per backend: {args.repeats}. OS file caches are not flushed. Model-load timing includes deferred backend class imports. Not the organizer laptop benchmark.",
         "backends": {},
     }
     predictions = {}

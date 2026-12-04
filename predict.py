@@ -58,10 +58,13 @@ def main():
     source, target = Path(args.input).resolve(), Path(args.output).resolve()
     if source == target:
         parser.error("Input and output must be different files")
+    if args.profile and Path(args.profile).resolve() in {source, target}:
+        parser.error("Profile output must differ from input and prediction output")
     from sg.runtime import automatic_device, resolve_artifact
 
     device = automatic_device() if args.device == "auto" else args.device
-    folder = resolve_artifact(args.model)
+    requested_backend = "torch" if device == "cuda" and args.backend == "auto" else args.backend
+    folder = resolve_artifact(args.model, backend=requested_backend)
     backend = args.backend
     if backend == "auto":
         backend = (

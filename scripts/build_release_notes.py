@@ -71,7 +71,7 @@ The full-data candidate processes all {d['provenance']['counts']['train']:,} row
 
 {metrics}
 
-The lexical reference is rerun on corrected data. Scores are acceptability estimates, not percentages of correct grammar. Private-test performance is unknown.
+The lexical reference is rerun on {d['lexical']['training_rows']:,} corrected rows, matching the short reference's selection. The full-data candidate has a larger training budget; this lexical/neural comparison does not isolate model architecture. Scores are acceptability estimates, not percentages of correct grammar. Private-test performance is unknown.
 
 ## Verified misses and annotation noise
 

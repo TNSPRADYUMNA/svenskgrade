@@ -2,7 +2,7 @@
 
 Swedish grammaticality scoring: text in, one acceptability score in **[0, 1]** out. Higher means more acceptable under the training distribution. Scores are **not percentages of grammatical correctness**. The model does not correct text or explain mistakes.
 
-## Quickstart - Linux / macOS
+## Quickstart - Linux
 
 Python **3.11**; CPU execution needs no Docker, API key or Hugging Face login.
 
@@ -69,14 +69,11 @@ Corrected training pool: **38,301** rows, including **4,222** tagged synthetic e
 ```bash
 python -m scripts.prepare_data
 python -m scripts.download_base
+python -m scripts.download_larger
 python -m scripts.run_experiments --device cpu
 ```
 
-The registered plan runs a matched one-epoch reference and three one-factor ablations (no synthetic data, no ranking loss, no frozen layers), a three-epoch **all-data/unfrozen** candidate, and a one-epoch/4,000-row larger Swedish BERT feasibility pilot. Before running the plan, download its pinned larger encoder:
-
-```bash
-python -m scripts.download_larger
-```
+The registered plan runs a matched one-epoch reference and three one-factor ablations (no synthetic data, no ranking loss, no frozen layers), a three-epoch **all-data/unfrozen** candidate, and a one-epoch/4,000-row larger Swedish BERT feasibility pilot. Both encoders are downloaded at pinned revisions before the plan starts.
 
 The runner records the plan before fitting and refuses to change or overwrite an incomplete run. Every experiment records exact group-selected IDs, seed 2026, pinned encoder revisions, dependency versions, hashes, configuration and all epoch validation metrics. AdamW: learning rate 3e-5, weight decay .01, warm-up 10%, cosine decay, clipping 1.0; matched runs use batch size 24. BCE uses soft targets, with an optional .1-weight/.5-margin within-group ranking term. This reproduces downstream fine-tuning from public pretrained weights, not upstream pretraining.
 

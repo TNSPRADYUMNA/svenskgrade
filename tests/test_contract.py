@@ -14,9 +14,17 @@ from transformers import (
 
 from predict import read_records
 from scripts.prepare_data import Groups, corrected_text, normalize, modal_corruptions
-from sg.common import ROOT, SETTINGS, read_jsonl, save_json
+from sg.common import ROOT, SETTINGS, read_jsonl, save_json, sha256
 from sg.inference import aggregate, chunks, load_model, score_texts
 from scripts.train import select_training
+
+
+def test_cpu_entry_points_do_not_import_training_libraries():
+    code = (
+        "import sys; import predict; import sg.onnx_inference; "
+        "assert not ({'torch', 'transformers', 'sklearn', 'scipy'} & set(sys.modules))"
+    )
+    subprocess.run([sys.executable, "-c", code], cwd=ROOT, check=True, timeout=30)
 
 
 def test_modal_edits_use_real_verb_forms_and_skip_adverbs():
@@ -186,6 +194,15 @@ def test_onnx_matches_torch_and_preserves_long_text(tiny_model):
     expected = score_texts(model, tokenizer, texts, batch_size=2)
     actual = OnnxScorer(tiny_model).score(texts, batch_size=2)
     assert actual == pytest.approx(expected, abs=2e-5)
+    # A CPU-only download contains no HF weight file. Exercise the real CLI
+    # against that artifact subset, not just the scorer helper.
+    (tiny_model / "model.safetensors").unlink()
+    source, target = tiny_model / "input.jsonl", tiny_model / "scores.jsonl"
+    source.write_text('{"id":"onnx-only","text":"Den gamla bron."}\n', encoding="utf-8")
+    subprocess.run([sys.executable, str(ROOT / "predict.py"), "--input", str(source),
+                    "--output", str(target), "--model", str(tiny_model), "--device", "cpu"],
+                   cwd=ROOT, check=True, timeout=30)
+    assert read_jsonl(target)[0]["id"] == "onnx-only"
 
 
 def test_predict_interface_and_atomic_error(tiny_model, tmp_path):
@@ -218,9 +235,10 @@ def test_predict_interface_and_atomic_error(tiny_model, tmp_path):
     assert [row["id"] for row in rows] == expected_ids
     assert all(set(row) == {"id", "score"} and 0 <= row["score"] <= 1 for row in rows)
     original = target.read_bytes()
-    source.write_text(
-        '{"id":3,"text":"En bil."}\n{"id":4,"text":false}\n', encoding="utf-8"
-    )
+    # Fail after the 256-record buffer has already written partial temporary
+    # output; the previous completed output must still remain untouched.
+    valid_input = source.read_text(encoding="utf-8")
+    source.write_text(valid_input + '{"id":"bad","text":false}\n', encoding="utf-8")
     failed = subprocess.run(command, capture_output=True, timeout=60)
     assert failed.returncode != 0 and target.read_bytes() == original
 
@@ -235,6 +253,10 @@ def test_real_partition_isolation_when_available():
     folder = ROOT / "data/processed"
     if not (folder / "train.jsonl").exists():
         pytest.skip("Run prepare_data.py to audit the real corpus")
+    plan = ROOT / "results/experiment-plan.json"
+    if plan.exists():
+        registered = json.loads(plan.read_text(encoding="utf-8"))
+        assert sha256(folder / "train.jsonl") == registered["data_sha256"]
     partitions = {
         name: read_jsonl(folder / f"{name}.jsonl")
         for name in ("train", "validation", "test")

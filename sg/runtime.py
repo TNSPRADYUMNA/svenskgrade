@@ -29,7 +29,7 @@ def automatic_device():
     return "cuda" if torch.cuda.is_available() else "cpu"
 
 
-def resolve_artifact(identifier=None):
+def resolve_artifact(identifier=None, backend="auto"):
     if identifier is not None and Path(identifier).is_dir():
         return Path(identifier)
     if identifier is None and (ROOT / "model/config.json").exists():
@@ -44,19 +44,11 @@ def resolve_artifact(identifier=None):
         if not publication.get("published"):
             raise FileNotFoundError("No published trained checkpoint")
         identifier, revision = publication["model_id"], publication["model_revision"]
-    return Path(
-        snapshot_download(
-            identifier,
-            revision=revision,
-            allow_patterns=[
-                "config.json",
-                "model.safetensors",
-                "model.onnx",
-                "onnx-provenance.json",
-                "tokenizer.json",
-                "tokenizer_config.json",
-                "special_tokens_map.json",
-                "vocab.txt",
-            ],
-        )
-    )
+    common = ["config.json", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json", "vocab.txt"]
+    weights = ["model.safetensors"] if backend == "torch" else ["model.onnx", "onnx-provenance.json"]
+    folder = Path(snapshot_download(identifier, revision=revision, allow_patterns=common + weights))
+    if backend == "auto" and not (folder / "model.onnx").exists():
+        # Legacy HF checkpoints are deliberately supported by the Torch path.
+        # An execution/load error in a chosen backend is never substituted.
+        folder = Path(snapshot_download(identifier, revision=revision, allow_patterns=common + ["model.safetensors"]))
+    return folder
