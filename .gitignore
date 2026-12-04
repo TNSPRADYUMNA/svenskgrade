@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+.pytest_cache/
+cache/
+model/
+checkpoints/
+data/raw/
+data/processed/
+baseline.joblib
+scores.jsonl
+results/*.inputs.jsonl
+results/*-examples.json
+paper/rendered/
+*.pyc

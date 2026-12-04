@@ -1,0 +1,198 @@
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+import torch
+from transformers import (
+    BertTokenizerFast,
+    ElectraConfig,
+    ElectraForSequenceClassification,
+)
+
+from predict import read_records
+from prepare_data import Groups, corrected_text, normalize
+from sg.common import ROOT, SETTINGS, read_jsonl, save_json
+from sg.inference import aggregate, chunks, load_model, score_texts
+from train import select_training
+
+
+@pytest.fixture
+def tiny_model(tmp_path):
+    folder = tmp_path / "tiny"
+    folder.mkdir()
+    (folder / "vocab.txt").write_text(
+        "\n".join(
+            [
+                "[PAD]",
+                "[UNK]",
+                "[CLS]",
+                "[SEP]",
+                "[MASK]",
+                "Den",
+                "gamla",
+                "bron",
+                "är",
+                "stor",
+                ".",
+                "Jag",
+                "läser",
+                "svenska",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    tokenizer = BertTokenizerFast(
+        vocab_file=str(folder / "vocab.txt"), do_lower_case=False
+    )
+    tokenizer.save_pretrained(folder)
+    torch.manual_seed(7)
+    config = ElectraConfig(
+        vocab_size=len(tokenizer),
+        embedding_size=8,
+        hidden_size=16,
+        num_hidden_layers=1,
+        num_attention_heads=2,
+        intermediate_size=24,
+        num_labels=1,
+        problem_type="multi_label_classification",
+    )
+    model = ElectraForSequenceClassification(config)
+    model.save_pretrained(folder, safe_serialization=True)
+    return folder
+
+
+def test_window_coverage_and_overlap():
+    ids = list(range(1000))
+    windows = chunks(ids, 126, 32)
+    assert windows[0] == ids[:126] and windows[-1][-1] == 999
+    assert {token for window in windows for token in window} == set(ids)
+    assert all(len(window) <= 126 for window in windows)
+    assert chunks([], 126, 32) == [[]]
+    with pytest.raises(ValueError):
+        chunks(ids, 10, 10)
+
+
+def test_aggregation_penalizes_low_window_and_rejects_invalid_scores():
+    assert aggregate([0.9]) == 0.9
+    assert aggregate([0.9, 0.1]) < 0.5
+    for invalid in ([float("nan")], [1.2], []):
+        with pytest.raises(ValueError):
+            aggregate(invalid)
+
+
+def test_unicode_ids_and_invalid_records(tmp_path):
+    source = tmp_path / "input.jsonl"
+    source.write_text(
+        '\ufeff{"id":42,"text":"Åäö"}\n{"id":"sv-2","text":""}\n', encoding="utf-8"
+    )
+    assert list(read_records(source)) == [
+        {"id": 42, "text": "Åäö"},
+        {"id": "sv-2", "text": ""},
+    ]
+    source.write_text('{"id":1,"text":null}', encoding="utf-8")
+    with pytest.raises(ValueError, match="line 1"):
+        list(read_records(source))
+    source.write_text('{"id":NaN,"text":"svenska"}', encoding="utf-8")
+    with pytest.raises(ValueError, match="Invalid JSON"):
+        list(read_records(source))
+
+
+def test_related_groups_and_correction_offsets():
+    groups = Groups()
+    groups.join("c", "b")
+    groups.join("a", "c")
+    assert groups.find("b") == groups.find("a")
+    row = {
+        "sentence": "Ett bil.",
+        "label": "incorrect",
+        "meta": {
+            "error_span": {"start": 0, "stop": 3},
+            "confusion_pair": {"correction": "En"},
+        },
+    }
+    assert corrected_text(row) == "En bil."
+    assert normalize("  En\n bil. ") == "En bil."
+
+
+def test_group_selection_never_splits_related_rows():
+    rows = [
+        {"id": f"{group}-{i}", "group": group} for group in "abcd" for i in range(3)
+    ]
+    selected = select_training(rows, 7, 2026)
+    assert selected == select_training(rows, 7, 2026)
+    assert len(selected) == 6
+    assert all(
+        sum(row["group"] == group for row in selected) in {0, 3} for group in "abcd"
+    )
+
+
+def test_hf_reload_and_batch_scoring(tiny_model):
+    model, tokenizer = load_model(str(tiny_model))
+    scores = score_texts(
+        model,
+        tokenizer,
+        ["Den gamla bron är stor.", "", "Jag läser svenska. " * 100],
+        batch_size=2,
+    )
+    assert len(scores) == 3 and scores[1] == 0
+    assert all(0 <= score <= 1 for score in scores)
+    assert sum(p.numel() for p in model.parameters()) < 1_300_000_000
+
+
+def test_predict_interface_and_atomic_error(tiny_model, tmp_path):
+    source, target = tmp_path / "test.jsonl", tmp_path / "scores.jsonl"
+    source.write_text(
+        '{"id":1,"text":"Den gamla bron."}\n{"id":"två","text":"Jag läser svenska."}\n',
+        encoding="utf-8",
+    )
+    command = [
+        sys.executable,
+        str(ROOT / "predict.py"),
+        "--input",
+        str(source),
+        "--output",
+        str(target),
+        "--model",
+        str(tiny_model),
+        "--threads",
+        "1",
+    ]
+    subprocess.run(command, check=True, timeout=60)
+    rows = read_jsonl(target)
+    assert [row["id"] for row in rows] == [1, "två"]
+    assert all(set(row) == {"id", "score"} and 0 <= row["score"] <= 1 for row in rows)
+    original = target.read_bytes()
+    source.write_text(
+        '{"id":3,"text":"En bil."}\n{"id":4,"text":false}\n', encoding="utf-8"
+    )
+    failed = subprocess.run(command, capture_output=True, timeout=60)
+    assert failed.returncode != 0 and target.read_bytes() == original
+
+
+def test_canonical_json_bytes(tmp_path):
+    path = tmp_path / "result.json"
+    save_json(path, {"text": "svenska"})
+    assert b"\r" not in path.read_bytes()
+
+
+def test_real_partition_isolation_when_available():
+    folder = ROOT / "data/processed"
+    if not (folder / "train.jsonl").exists():
+        pytest.skip("Run prepare_data.py to audit the real corpus")
+    partitions = {
+        name: read_jsonl(folder / f"{name}.jsonl")
+        for name in ("train", "validation", "test")
+    }
+    previous_groups, previous_texts = set(), set()
+    for name, rows in partitions.items():
+        groups = {row["group"] for row in rows}
+        texts = {normalize(row["text"]).casefold() for row in rows}
+        assert not groups & previous_groups and not texts & previous_texts
+        assert all("l1" not in row and "education_level" not in row for row in rows)
+        assert all(row["original_split"] == name for row in rows)
+        previous_groups.update(groups)
+        previous_texts.update(texts)

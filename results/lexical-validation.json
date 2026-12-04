@@ -1,0 +1,8 @@
+{
+  "spearman": 0.5499722664008354,
+  "roc_auc": 0.8177394691581654,
+  "rmse": 0.2605594767985253,
+  "samples": 4536,
+  "training_rows": 16000,
+  "fit_and_evaluate_seconds": 3.775338000006741
+}

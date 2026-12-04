@@ -1,0 +1,15 @@
+{
+  "base_model": "KBLab/electra-small-swedish-cased-discriminator",
+  "base_revision": "fe42404c3238a1fccb8e8d8119f3721eb4ac7792",
+  "source_url": "https://svn.spraakbanken.gu.se/sb-arkiv/pub/dalaj/dalaj-ged-superlim/dalaj-ged-superlim.zip",
+  "source_sha256": "7f40e1ea3ac11bb33263d1b81f4158ff9b438d3263006362247072acf95f0146",
+  "starter_revision": "a3f4f81b16694473f528975f20939e4ca586c88a",
+  "model_id": "pradyumna123456/svenskgrade-electra-small",
+  "dataset_id": "pradyumna123456/svenskgrade-dalaj",
+  "seed": 2026,
+  "correct_score": 0.95,
+  "incorrect_score": 0.35,
+  "max_length": 128,
+  "inference_overlap": 32,
+  "minimum_window_weight": 0.25
+}

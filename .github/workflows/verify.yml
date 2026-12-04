@@ -1,0 +1,31 @@
+name: Verify SvenskGrade
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r requirements.txt
+      - run: python prepare_data.py
+      - run: python -m pytest -q
+      - name: Audit real corpus
+        run: python -c "from sg.audit import audit_data; print(audit_data())"
+  published-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r requirements.txt
+      - name: Check published artifact when manifest exists
+        run: python verify_release.py --allow-unpublished

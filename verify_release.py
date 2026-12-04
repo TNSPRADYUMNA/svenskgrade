@@ -1,0 +1,70 @@
+"""Verify a published model can be loaded without credentials or a local training cache."""
+
+import argparse
+import json
+from pathlib import Path
+import tempfile
+
+from huggingface_hub import HfApi
+import torch
+from transformers import AutoModelForSequenceClassification, AutoTokenizer
+
+from sg.common import ROOT, read_jsonl
+from sg.inference import score_texts
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--allow-unpublished", action="store_true")
+    args = parser.parse_args()
+    manifest = ROOT / "hub_manifest.json"
+    if not manifest.exists():
+        if args.allow_unpublished:
+            print(
+                "Hub publication is pending; interface and corpus audits are checked separately"
+            )
+            raise SystemExit(0)
+        raise FileNotFoundError("No successful publication manifest")
+    publication = json.loads(manifest.read_text())
+    api = HfApi(token=False)
+    model_info = api.model_info(
+        publication["model_id"], revision=publication["model_revision"]
+    )
+    dataset_info = api.dataset_info(
+        publication["dataset_id"], revision=publication["dataset_revision"]
+    )
+    if model_info.private or dataset_info.private:
+        raise ValueError("Submission artifacts must be public")
+    tokenizer = AutoTokenizer.from_pretrained(
+        publication["model_id"], revision=publication["model_revision"], token=False
+    )
+    model = AutoModelForSequenceClassification.from_pretrained(
+        publication["model_id"],
+        revision=publication["model_revision"],
+        token=False,
+        use_safetensors=True,
+    )
+    parameters = sum(p.numel() for p in model.parameters())
+    if parameters >= 1_300_000_000:
+        raise ValueError("Published model exceeds the parameter ceiling")
+    torch.set_num_threads(4)
+    scores = score_texts(
+        model,
+        tokenizer,
+        [
+            "Den gamla bron över älven renoverades förra sommaren.",
+            "Förra året vi reste till Japan.",
+        ],
+    )
+    assert len(scores) == 2 and all(0 <= score <= 1 for score in scores)
+    print(
+        json.dumps(
+            {
+                "public_model": model_info.id,
+                "public_dataset": dataset_info.id,
+                "parameters": parameters,
+                "smoke_scores": scores,
+            },
+            ensure_ascii=True,
+            indent=2,
+        )
+    )
