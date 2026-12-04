@@ -69,6 +69,19 @@ if __name__ == "__main__":
     if parameters >= 1_300_000_000:
         raise ValueError("Published model exceeds the parameter ceiling")
     torch.set_num_threads(4)
+    for name, expected in (
+        ("model.safetensors", publication["model_sha256"]),
+        ("model.onnx", publication.get("onnx_sha256")),
+    ):
+        if expected:
+            path = hf_hub_download(
+                publication["model_id"],
+                name,
+                revision=publication["model_revision"],
+                token=False,
+            )
+            if sha256(path) != expected:
+                raise ValueError("Published model fingerprint mismatch: " + name)
     scores = score_texts(
         model,
         tokenizer,
@@ -78,6 +91,29 @@ if __name__ == "__main__":
         ],
     )
     assert len(scores) == 2 and all(0 <= score <= 1 for score in scores)
+    if publication.get("onnx_sha256"):
+        from huggingface_hub import snapshot_download
+        from sg.onnx_inference import OnnxScorer
+
+        folder = snapshot_download(
+            publication["model_id"],
+            revision=publication["model_revision"],
+            token=False,
+            allow_patterns=[
+                "config.json",
+                "model.onnx",
+                "onnx-provenance.json",
+                "tokenizer.json",
+            ],
+        )
+        onnx_scores = OnnxScorer(folder).score(
+            [
+                "Den gamla bron över älven renoverades förra sommaren.",
+                "Förra året vi reste till Japan.",
+            ]
+        )
+        if max(abs(a - b) for a, b in zip(scores, onnx_scores)) > 2e-5:
+            raise ValueError("Published ONNX and HF checkpoints disagree")
     print(
         json.dumps(
             {

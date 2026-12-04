@@ -1,37 +1,12 @@
 """Windowed Swedish scoring; no silent truncation or substituted models."""
 
-import math
 from pathlib import Path
 
 import torch
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
 from .common import ROOT, SETTINGS
-
-
-def chunks(ids, size, overlap):
-    if size < 1 or overlap < 0 or overlap >= size:
-        raise ValueError("Invalid window size or overlap")
-    if not ids:
-        return [[]]
-    result = []
-    for start in range(0, len(ids), size - overlap):
-        result.append(ids[start : start + size])
-        if start + size >= len(ids):
-            break
-    return result
-
-
-def aggregate(values, minimum_weight=0.25):
-    if (
-        not values
-        or not 0 <= minimum_weight <= 1
-        or any(not math.isfinite(v) or not 0 <= v <= 1 for v in values)
-    ):
-        raise ValueError("Invalid window predictions")
-    return float(
-        (1 - minimum_weight) * sum(values) / len(values) + minimum_weight * min(values)
-    )
+from .windowing import chunks, aggregate
 
 
 @torch.inference_mode()
@@ -93,7 +68,11 @@ def load_model(identifier=None, device="cpu"):
             import json
 
             manifest = ROOT / "hub_manifest.json"
-            publication = json.loads(manifest.read_text(encoding="utf-8")) if manifest.exists() else {}
+            publication = (
+                json.loads(manifest.read_text(encoding="utf-8"))
+                if manifest.exists()
+                else {}
+            )
             if not publication.get("published"):
                 raise FileNotFoundError(
                     "No trained local model. Run train.py, or download the published model when hub_manifest.json is available."

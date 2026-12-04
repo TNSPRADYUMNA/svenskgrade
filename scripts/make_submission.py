@@ -9,8 +9,12 @@ if __name__ == "__main__":
     publication = json.loads((ROOT / "hub_manifest.json").read_text(encoding="utf-8"))
     if not publication.get("published"):
         raise ValueError("Model and dataset have not both been published")
-    config = json.loads((ROOT / "results/training-config.json").read_text(encoding="utf-8"))
-    metrics = json.loads((ROOT / "results/public-test.json").read_text(encoding="utf-8"))
+    config = json.loads(
+        (ROOT / "results/training-config.json").read_text(encoding="utf-8")
+    )
+    metrics = json.loads(
+        (ROOT / "results/public-test.json").read_text(encoding="utf-8")
+    )
     if config["parameters"] >= 1_300_000_000 or not (ROOT / "paper/paper.pdf").exists():
         raise ValueError("Parameter limit or required paper constraint failed")
     save_json(
@@ -46,7 +50,7 @@ The predictor preserves IDs, writes one finite 0–1 score per valid input recor
 
 ## Measured public-test result
 
-The unchanged organizer harness reported **Spearman {metrics['spearman']:.3f}**, **ROC-AUC {metrics['roc_auc']:.3f}**, and **{metrics['organizer_reported_samples_per_minute']:.0f} samples/minute**, including model loading. This was measured on the CPU documented in the paper. The 120-example public test was evaluated after validation-based model selection was frozen. No private-test result is available.
+The unchanged organizer harness reported **Spearman {metrics['spearman']:.3f}**, **ROC-AUC {metrics['roc_auc']:.3f}**, and **{metrics['organizer_reported_samples_per_minute']:.0f} samples/minute**, including model loading. This was measured on the CPU documented in the paper. The 120-example public test was re-evaluated after validation-based model selection was frozen, but its examples/results were already inspected for the previous release. This is a diagnostic, not a newly unseen test. No public-test metric selected the checkpoint. No private-test result is available.
 
 The training data uses real DaLAJ examples with expert binary annotations and explicitly tagged synthetic training-only edits. Numeric training scores are heuristic targets, not independently graded continuous human ratings. See [the experiment report](EXPERIMENTS.md) for limitations, failure analysis and raw evidence.
 """

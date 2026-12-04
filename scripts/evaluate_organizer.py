@@ -12,10 +12,14 @@ from sklearn.metrics import roc_auc_score
 from sg.common import ROOT, read_jsonl, save_json, sha256
 
 if __name__ == "__main__":
-    selection = json.loads((ROOT / "results/selection.json").read_text(encoding="utf-8"))
+    selection = json.loads(
+        (ROOT / "results/selection.json").read_text(encoding="utf-8")
+    )
     if sha256(ROOT / "model/model.safetensors") != selection["model_sha256"]:
         raise ValueError("Selected model weights changed before organizer evaluation")
-    subprocess.run([sys.executable, str(ROOT / "fetch_public_test.py")], check=True)
+    subprocess.run(
+        [sys.executable, "-m", "scripts.fetch_public_test"], check=True, cwd=ROOT
+    )
     folder = ROOT / "cache/organizer"
     command = [
         sys.executable,
@@ -69,6 +73,8 @@ if __name__ == "__main__":
         "organizer_reported_samples_per_minute": float(match[4]),
         "timing_scope": "Unmodified organizer evaluate.py; cold predict.py subprocess including model loading; printed time rounded to 0.1 second",
         "model_sha256": selection["model_sha256"],
+        "onnx_sha256": sha256(ROOT / "model/model.onnx") if (ROOT / "model/model.onnx").exists() else None,
+        "runtime": "Default predictor automatic device/backend policy; recorded run on CPU uses FP32 ONNX",
     }
     save_json(ROOT / "results/public-test.json", metrics)
     training = read_jsonl(ROOT / "data/processed/train.jsonl")

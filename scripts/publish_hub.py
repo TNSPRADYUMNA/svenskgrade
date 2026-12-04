@@ -54,6 +54,15 @@ def publish(api, namespace):
             "dataset_id": dataset_id,
             "dataset_revision": data_commit.oid,
             "model_sha256": sha256(ROOT / "model/model.safetensors"),
+            "onnx_sha256": sha256(ROOT / "model/model.onnx"),
+        },
+    )
+    save_json(
+        ROOT / "dataset_manifest.json",
+        {
+            "published": True,
+            "dataset_id": dataset_id,
+            "dataset_revision": data_commit.oid,
         },
     )
     print(

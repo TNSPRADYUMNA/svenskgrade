@@ -70,6 +70,12 @@ def train(args):
         args.max_train_rows,
         SETTINGS["seed"],
     )
+    if args.exclude_synthetic:
+        # Select groups before filtering: the real-example subset is identical to
+        # the matched augmented run, so augmentation is the only changed factor.
+        train_rows = [
+            row for row in train_rows if row["source"] != "synthetic-from-dalaj"
+        ]
     validation = read_jsonl(ROOT / "data/processed/validation.jsonl")
     assert not (
         {row["group"] for row in train_rows} & {row["group"] for row in validation}
@@ -78,12 +84,20 @@ def train(args):
         destination / "training-selection.jsonl",
         [{"id": row["id"], "group": row["group"]} for row in train_rows],
     )
-    base = (
+    base = args.base_model or (
         str(ROOT / "cache/base")
         if (ROOT / "cache/base/config.json").exists()
         else SETTINGS["base_model"]
     )
-    revision = None if Path(base).exists() else SETTINGS["base_revision"]
+    revision = (
+        None
+        if Path(base).exists()
+        else (args.base_revision or SETTINGS["base_revision"])
+    )
+    if args.base_model and not Path(base).exists() and not args.base_revision:
+        raise ValueError(
+            "A remote experimental encoder requires a pinned --base-revision"
+        )
     tokenizer = AutoTokenizer.from_pretrained(
         base, revision=revision, trust_remote_code=False
     )
@@ -95,19 +109,19 @@ def train(args):
         base,
         revision=revision,
         config=config,
-        use_safetensors=False,
         trust_remote_code=False,
     )
     parameters = sum(parameter.numel() for parameter in model.parameters())
     if parameters >= 1_300_000_000:
         raise ValueError("Parameter limit exceeded")
     if args.freeze_layers:
-        for parameter in model.electra.embeddings.parameters():
+        encoder = model.base_model
+        for parameter in encoder.embeddings.parameters():
             parameter.requires_grad = False
-        if hasattr(model.electra, "embeddings_project"):
-            for parameter in model.electra.embeddings_project.parameters():
+        if hasattr(encoder, "embeddings_project"):
+            for parameter in encoder.embeddings_project.parameters():
                 parameter.requires_grad = False
-        for layer in model.electra.encoder.layer[: args.freeze_layers]:
+        for layer in encoder.encoder.layer[: args.freeze_layers]:
             for parameter in layer.parameters():
                 parameter.requires_grad = False
     model.to(args.device)
@@ -140,8 +154,12 @@ def train(args):
         "trainable_parameters": sum(
             p.numel() for p in model.parameters() if p.requires_grad
         ),
-        "base_model": SETTINGS["base_model"],
-        "base_revision": SETTINGS["base_revision"],
+        "base_model": args.base_model or SETTINGS["base_model"],
+        "base_revision": args.base_revision or SETTINGS["base_revision"],
+        "real_rows": sum(row["source"] != "synthetic-from-dalaj" for row in train_rows),
+        "synthetic_rows": sum(
+            row["source"] == "synthetic-from-dalaj" for row in train_rows
+        ),
         "selected_rows": len(train_rows),
         "validation_rows": len(validation),
         "data_sha256": {
@@ -262,6 +280,9 @@ if __name__ == "__main__":
     parser.add_argument("--freeze-layers", type=int, default=6)
     parser.add_argument("--learning-rate", type=float, default=3e-5)
     parser.add_argument("--ranking-weight", type=float, default=0.1)
+    parser.add_argument("--exclude-synthetic", action="store_true")
+    parser.add_argument("--base-model", default=None)
+    parser.add_argument("--base-revision", default=None)
     parser.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
     args = parser.parse_args()
     if (

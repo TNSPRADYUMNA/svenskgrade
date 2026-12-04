@@ -11,7 +11,7 @@ jobs:
           python-version: '3.11'
           cache: pip
       - run: pip install -r requirements-cpu.lock
-      - run: python prepare_data.py
+      - run: python -m scripts.prepare_data
       - run: python -m pytest -q
       - name: Audit real corpus
         run: python -c "from sg.audit import audit_data; print(audit_data())"
@@ -26,4 +26,4 @@ jobs:
           cache: pip
       - run: pip install -r requirements-cpu.lock
       - name: Verify public model and dataset anonymously
-        run: python verify_release.py
+        run: python -m scripts.verify_release

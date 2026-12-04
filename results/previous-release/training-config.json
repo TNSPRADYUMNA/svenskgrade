@@ -1,0 +1,33 @@
+{
+  "output": "checkpoints/electra-main",
+  "max_train_rows": 16000,
+  "epochs": 3,
+  "batch_size": 24,
+  "threads": 4,
+  "freeze_layers": 6,
+  "learning_rate": 3e-05,
+  "ranking_weight": 0.1,
+  "device": "cpu",
+  "seed": 2026,
+  "parameters": 16083841,
+  "trainable_parameters": 4804609,
+  "base_model": "KBLab/electra-small-swedish-cased-discriminator",
+  "base_revision": "fe42404c3238a1fccb8e8d8119f3721eb4ac7792",
+  "selected_rows": 16000,
+  "validation_rows": 4536,
+  "data_sha256": {
+    "train": "2365c3dc0b8cbbf6c61a5e4534035fca37ea1bb1f4a60c7a0e857abc5751f015",
+    "validation": "65eee94d793ed1ae4df73456cf174910db1035692f1313b183e7e1653b69049d"
+  },
+  "selection_sha256": "4d6307effa9560188ae266ba8f8a74cb4756f1aebfa59dc3caba5963036ac350",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "cpu": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel",
+  "python": "3.11.14",
+  "score_policy": "0.95 correct; 0.35 incorrect; heuristic targets",
+  "windowing": {
+    "max_length": 128,
+    "inference_overlap": 32,
+    "minimum_window_weight": 0.25
+  },
+  "best_epoch": 3
+}

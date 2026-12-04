@@ -1,0 +1,70 @@
+{
+  "registered_at": "2026-12-04T13:07:41.047316+00:00",
+  "device": "cpu",
+  "data_sha256": "34eafd51c07c8c8a9c85568e139af3a7a593aafd6c405ab2a85592d80dca9506",
+  "selection_rule": "Highest DaLAJ validation ROC-AUC among completed corrected-data candidates; no public-test selection",
+  "protocol": "Three matched one-factor, one-epoch ablations against a one-epoch reference. Full-data candidate: three epochs. Larger BERT: 4000-row one-epoch CPU feasibility pilot; not a fair architecture comparison.",
+  "runs": [
+    {
+      "name": "reference",
+      "arguments": [
+        "--epochs",
+        "1"
+      ]
+    },
+    {
+      "name": "no-synthetic",
+      "arguments": [
+        "--epochs",
+        "1",
+        "--exclude-synthetic"
+      ]
+    },
+    {
+      "name": "no-ranking",
+      "arguments": [
+        "--epochs",
+        "1",
+        "--ranking-weight",
+        "0"
+      ]
+    },
+    {
+      "name": "unfrozen",
+      "arguments": [
+        "--epochs",
+        "1",
+        "--freeze-layers",
+        "0"
+      ]
+    },
+    {
+      "name": "full-unfrozen",
+      "arguments": [
+        "--epochs",
+        "3",
+        "--freeze-layers",
+        "0",
+        "--max-train-rows",
+        "0"
+      ]
+    },
+    {
+      "name": "bert-base-pilot",
+      "arguments": [
+        "--epochs",
+        "1",
+        "--max-train-rows",
+        "4000",
+        "--freeze-layers",
+        "0",
+        "--batch-size",
+        "8",
+        "--base-model",
+        "C:\\Users\\tvsma\\OneDrive\\Documents\\ChatGPT\\atic\\svenskgrade\\cache\\bert-base",
+        "--base-revision",
+        "ce7c3424687f042f1320e0528293d492c82918c4"
+      ]
+    }
+  ]
+}

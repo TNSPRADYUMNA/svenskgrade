@@ -9,7 +9,7 @@ from sklearn.linear_model import Ridge
 from sklearn.pipeline import make_pipeline
 
 from sg.common import ROOT, SETTINGS, read_jsonl, save_json
-from train import metrics, select_training
+from scripts.train import metrics, select_training
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)

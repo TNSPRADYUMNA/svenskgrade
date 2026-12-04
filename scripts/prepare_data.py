@@ -54,6 +54,53 @@ def corrected_text(row):
     return normalize(text[:start] + replacement + text[stop:])
 
 
+MODAL_FORMS = {
+    "arbeta": "arbetar",
+    "betala": "betalar",
+    "bo": "bor",
+    "bygga": "bygger",
+    "börja": "börjar",
+    "få": "får",
+    "göra": "gör",
+    "gå": "går",
+    "ha": "har",
+    "hjälpa": "hjälper",
+    "hitta": "hittar",
+    "höra": "hör",
+    "komma": "kommer",
+    "köpa": "köper",
+    "läsa": "läser",
+    "lämna": "lämnar",
+    "prata": "pratar",
+    "resa": "reser",
+    "ringa": "ringer",
+    "se": "ser",
+    "skriva": "skriver",
+    "spela": "spelar",
+    "tala": "talar",
+    "ta": "tar",
+    "vara": "är",
+    "äta": "äter",
+}
+
+
+def modal_corruptions(text):
+    """Only direct modal + whitelisted infinitive -> attested present-tense form.
+
+    Unknown words and intervening adverbs are deliberately left alone. This avoids
+    invented forms such as 'inter', 'ocksår', and 'varar' for the verb 'vara'.
+    """
+    for match in re.finditer(r"\bkan\s+([a-zåäö]+)\b", text, flags=re.IGNORECASE):
+        present = MODAL_FORMS.get(match.group(1).casefold())
+        if present is not None:
+            if match.group(1)[:1].isupper():
+                present = present.capitalize()
+            yield (
+                text[: match.start(1)] + present + text[match.end(1) :],
+                "modal_inflection",
+            )
+
+
 def corrupt(text, rng):
     """Conservative, explicitly heuristic edits; no claim of native-speaker gold labels."""
     patterns = [
@@ -63,16 +110,11 @@ def corrupt(text, rng):
         (r"\bdet\b", "den", "agreement"),
         (r"\bmin\b", "mitt", "agreement"),
         (r"\bmitt\b", "min", "agreement"),
-        (r"\bkan\s+([a-zåäö]+)\b", None, "modal_inflection"),
     ]
-    candidates = []
+    candidates = list(modal_corruptions(text))
     for pattern, replacement, error in patterns:
         for match in re.finditer(pattern, text, flags=re.IGNORECASE):
-            value = (
-                replacement
-                if replacement is not None
-                else "kan " + match.group(1) + "r"
-            )
+            value = replacement
             if match.group(0)[:1].isupper():
                 value = value[:1].upper() + value[1:]
             edited = text[: match.start()] + value + text[match.end() :]
@@ -197,6 +239,8 @@ def build(archive, output, seed=2026, augment_fraction=0.25):
         "source_counts": source_counts,
         "dropped": dict(dropped),
         "synthetic_training_rows": len(additions),
+        "augmentation_version": "2: explicit infinitive-to-present verb whitelist",
+        "synthetic_error_counts": dict(Counter(row["error_type"] for row in additions)),
         "counts": {name: len(records) for name, records in output_rows.items()},
         "class_counts": {
             name: dict(Counter(r["label"] for r in records))

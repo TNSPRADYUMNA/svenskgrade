@@ -14,7 +14,9 @@ if __name__ == "__main__":
     args = parser.parse_args()
     experiment = Path(args.experiment)
     history = json.loads((experiment / "history.json").read_text(encoding="utf-8"))
-    configuration = json.loads((experiment / "training_config.json").read_text(encoding="utf-8"))
+    configuration = json.loads(
+        (experiment / "training_config.json").read_text(encoding="utf-8")
+    )
     if len(history) != configuration["epochs"]:
         raise ValueError("Training has not completed all declared epochs")
     if (ROOT / "results/selection.json").exists():

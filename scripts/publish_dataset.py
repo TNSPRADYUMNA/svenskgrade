@@ -12,6 +12,9 @@ from sg.common import ROOT, SETTINGS, read_jsonl, save_json, sha256
 
 def stage_dataset(selection):
     counts = audit_data()
+    provenance = json.loads(
+        (ROOT / "data/processed/provenance.json").read_text(encoding="utf-8")
+    )
     train_ids = {row["id"] for row in read_jsonl(ROOT / "data/processed/train.jsonl")}
     selected = read_jsonl(selection)
     if len({row["id"] for row in selected}) != len(selected) or not all(
@@ -45,7 +48,7 @@ Derived from **DaLAJ-GED-SuperLim 2.0** by Elena Volodina and Yousuf Ali Mohamme
 
 | Split | Rows | Use |
 | --- | ---: | --- |
-| Train | {counts['train']} | Real source sentences plus 4,199 tagged synthetic edits |
+| Train | {counts['train']} | Real source sentences plus {provenance['synthetic_training_rows']:,} tagged synthetic edits |
 | Validation | {counts['validation']} | Checkpoint selection; no synthetic augmentation |
 | Test | {counts['test']} | Retained official source test rows; no synthetic augmentation |
 
@@ -53,7 +56,7 @@ Derived from **DaLAJ-GED-SuperLim 2.0** by Elena Volodina and Yousuf Ali Mohamme
 
 Unicode/whitespace are normalized. Exact texts and recoverably corrected variants are linked into groups. Conflicting normalized-text labels are removed; lower-priority records are removed when their group appears in a held-out split. Retained records preserve their source partition. Data is not randomly redistributed across source splits.
 
-The numeric `score` is a **heuristic target**: 0.95 for source `correct` and 0.35 for `incorrect`. The source does not contain independently graded continuous grammar scores. `label` is `good` or `poor`. Synthetic gender/agreement, modal-inflection and duplication edits are training-only and share their source group. These heuristics can occasionally produce valid sentences and should not be treated as native-speaker gold annotations.
+The numeric `score` is a **heuristic target**: 0.95 for source `correct` and 0.35 for `incorrect`. The source does not contain independently graded continuous grammar scores. `label` is `good` or `poor`. Synthetic gender/agreement, modal-inflection and duplication edits are training-only and share their source group. Modal edits now use a known infinitive-to-present verb whitelist, skipping adverbs and unknown words; the original unrestricted suffix rule is removed. Other heuristics can occasionally produce valid sentences and should not be treated as native-speaker gold annotations.
 
 ## Fields
 
@@ -61,9 +64,9 @@ The numeric `score` is a **heuristic target**: 0.95 for source `correct` and 0.3
 
 ## Training selection
 
-The released model uses **{len(selected):,} training rows**, selected deterministically by complete groups with seed 2026. `training-selection.jsonl` lists the exact IDs and groups, in selection order. This subset is the same one used for the lexical baseline. The full curated training pool remains available for reproducible follow-up experiments.
+The released model uses **{len(selected):,} training rows**. `training-selection.jsonl` lists the exact IDs and groups, in selection order. The experiment report records validation-only selection across synthetic/ranking/freezing ablations, a full-data run and a larger-model pilot. The lexical reference and short ablations can use a smaller subset; consult their exact recorded configuration rather than assuming every run uses the released selection.
 
-Code: https://github.com/TNSPRADYUMNA/svenskgrade . Model: https://huggingface.co/pradyumna123456/svenskgrade-electra-small . Run `prepare_data.py` and the documented training command to recreate the data and selection. The organizer's starter examples and public test are **not included** in this dataset.
+Code: https://github.com/TNSPRADYUMNA/svenskgrade . Model: https://huggingface.co/pradyumna123456/svenskgrade-electra-small . Run `python -m scripts.prepare_data` and the documented training commands to recreate the data and selection. The organizer's starter examples and public test are **not included** in this dataset.
 
 ## Provenance and limitations
 
@@ -82,7 +85,7 @@ Source archive SHA-256: `{SETTINGS['source_sha256']}`. Exact split-file hashes a
 
 
 if __name__ == "__main__":
-    staging = stage_dataset(ROOT / "checkpoints/electra-main/training-selection.jsonl")
+    staging = stage_dataset(ROOT / "model/training-selection.jsonl")
     api = HfApi()
     if api.whoami()["name"].casefold() != "pradyumna123456":
         raise ValueError("Unexpected Hugging Face account")

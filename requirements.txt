@@ -8,3 +8,4 @@ scipy==1.17.0
 scikit-learn==1.8.0
 datasets==3.6.0
 pytest==9.0.2
+onnxruntime==1.23.2

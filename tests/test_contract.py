@@ -13,10 +13,21 @@ from transformers import (
 )
 
 from predict import read_records
-from prepare_data import Groups, corrected_text, normalize
+from scripts.prepare_data import Groups, corrected_text, normalize, modal_corruptions
 from sg.common import ROOT, SETTINGS, read_jsonl, save_json
 from sg.inference import aggregate, chunks, load_model, score_texts
-from train import select_training
+from scripts.train import select_training
+
+
+def test_modal_edits_use_real_verb_forms_and_skip_adverbs():
+    for text in ("Jag kan inte komma.", "Jag kan också läsa.", "Jag kan xyz."):
+        assert list(modal_corruptions(text)) == []
+    assert list(modal_corruptions("Jag kan vara här.")) == [
+        ("Jag kan är här.", "modal_inflection")
+    ]
+    assert list(modal_corruptions("Han kan läsa svenska.")) == [
+        ("Han kan läser svenska.", "modal_inflection")
+    ]
 
 
 @pytest.fixture
@@ -141,6 +152,40 @@ def test_hf_reload_and_batch_scoring(tiny_model):
     assert len(scores) == 3 and scores[1] == 0
     assert all(0 <= score <= 1 for score in scores)
     assert sum(p.numel() for p in model.parameters()) < 1_300_000_000
+
+
+def test_runtime_selection_without_cuda_driver(monkeypatch):
+    from sg import runtime
+
+    def absent(_):
+        raise OSError("No CUDA driver")
+
+    monkeypatch.setattr(runtime.ctypes, "CDLL", absent)
+    assert runtime.cuda_driver_available() is False
+
+
+def test_auto_device_requires_driver_and_cuda_torch(monkeypatch):
+    from sg import runtime
+
+    monkeypatch.setattr(runtime, "cuda_driver_available", lambda: True)
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    assert runtime.automatic_device() == "cpu"
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    assert runtime.automatic_device() == "cuda"
+
+
+def test_onnx_matches_torch_and_preserves_long_text(tiny_model):
+    pytest.importorskip("onnx")
+    pytest.importorskip("onnxruntime")
+    from scripts.export_onnx import export
+    from sg.onnx_inference import OnnxScorer
+
+    export(tiny_model)
+    model, tokenizer = load_model(str(tiny_model))
+    texts = ["Den gamla bron.", "", "Jag läser svenska. " * 100]
+    expected = score_texts(model, tokenizer, texts, batch_size=2)
+    actual = OnnxScorer(tiny_model).score(texts, batch_size=2)
+    assert actual == pytest.approx(expected, abs=2e-5)
 
 
 def test_predict_interface_and_atomic_error(tiny_model, tmp_path):
