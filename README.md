@@ -33,6 +33,8 @@ uv pip install --python .venv/Scripts/python.exe -r requirements.txt
 
 All direct dependency versions are pinned. The final dependency snapshot records the exact CPU training environment. Linux/macOS users can use a Python 3.11 virtual environment and the equivalent `python -m pip` commands. This implementation needs no Docker, Node, hosted LLM or inference API key.
 
+For the complete recorded CPU environment, use `uv pip install --python .venv/Scripts/python.exe -r requirements-cpu.lock` instead of the two package-install commands. That file pins transitive packages as well as the direct dependencies. Paper generation additionally uses `requirements-paper.txt`; PDF rendering uses Poppler (`pdftoppm`).
+
 ## Required prediction interface
 
 ```bash
@@ -85,6 +87,8 @@ python cache/organizer/evaluate.py --repo . --input cache/organizer/data/test.js
 ```
 
 The organizer script is downloaded at its pinned revision and run unchanged. Its timing includes the entire `predict.py` subprocess: Python imports, model loading, tokenization and scoring. Numbers from a different laptop are not used as a speed comparison. The local evaluator also records predictions and errors for failure analysis.
+
+The recorded cold-start measurements load already-local trained weights; they do not include downloading a checkpoint over the internet. Before timing a fresh clone, download/cache the released artifact with `python verify_release.py`, or supply a copied local checkpoint. The private test set is neither available nor claimed to have been evaluated.
 
 DaLAJ has binary acceptability annotations, so its Spearman statistic uses mapped two-level targets and should not be confused with correlation against independent graded human judgments. The small public assignment test is only a diagnostic; the private test is unavailable. The model can confuse rare vocabulary, unusual but valid constructions, spelling, domain, register and grammaticality.
 

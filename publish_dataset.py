@@ -1,4 +1,5 @@
 """Publish only the audited training corpus while model fine-tuning continues."""
+
 import json
 from pathlib import Path
 import shutil
@@ -6,16 +7,18 @@ import shutil
 from huggingface_hub import HfApi
 
 from sg.audit import audit_data
-from sg.common import ROOT,SETTINGS,read_jsonl,save_json,sha256
+from sg.common import ROOT, SETTINGS, read_jsonl, save_json, sha256
 
 
 def stage_dataset(selection):
     counts = audit_data()
-    train_ids = {row["id"] for row in read_jsonl(ROOT/"data/processed/train.jsonl")}
+    train_ids = {row["id"] for row in read_jsonl(ROOT / "data/processed/train.jsonl")}
     selected = read_jsonl(selection)
-    if len({row["id"] for row in selected}) != len(selected) or not all(row["id"] in train_ids for row in selected):
+    if len({row["id"] for row in selected}) != len(selected) or not all(
+        row["id"] in train_ids for row in selected
+    ):
         raise ValueError("Training selection contains duplicate or non-training IDs")
-    card = f'''---
+    card = f"""---
 license: cc-by-4.0
 language:
 - sv
@@ -65,26 +68,34 @@ Code: https://github.com/TNSPRADYUMNA/svenskgrade . Model: https://huggingface.c
 ## Provenance and limitations
 
 Source archive SHA-256: `{SETTINGS['source_sha256']}`. Exact split-file hashes and filtering counts are in `provenance.json`. Source train/dev annotations are not uniformly proofread. Group linking depends on recoverable correction spans; near duplicates or related meanings may remain. Binary acceptability, spelling, lexical choice and stylistic/register differences are not cleanly separable. Use is intended for research, not consequential assessment of individual learners.
-'''
-    cards = ROOT/"cards"
+"""
+    cards = ROOT / "cards"
     cards.mkdir(exist_ok=True)
-    (cards/"dataset.md").write_text(card,encoding="utf-8",newline="\n")
-    staging = ROOT/"cache/dataset-upload"
-    staging.mkdir(parents=True,exist_ok=True)
-    for name in ("train.jsonl","validation.jsonl","test.jsonl","provenance.json"):
-        shutil.copy2(ROOT/"data/processed"/name,staging/name)
-    shutil.copy2(selection,staging/"training-selection.jsonl")
-    shutil.copy2(cards/"dataset.md",staging/"README.md")
+    (cards / "dataset.md").write_text(card, encoding="utf-8", newline="\n")
+    staging = ROOT / "cache/dataset-upload"
+    staging.mkdir(parents=True, exist_ok=True)
+    for name in ("train.jsonl", "validation.jsonl", "test.jsonl", "provenance.json"):
+        shutil.copy2(ROOT / "data/processed" / name, staging / name)
+    shutil.copy2(selection, staging / "training-selection.jsonl")
+    shutil.copy2(cards / "dataset.md", staging / "README.md")
     return staging
 
 
 if __name__ == "__main__":
-    staging = stage_dataset(ROOT/"checkpoints/electra-main/training-selection.jsonl")
+    staging = stage_dataset(ROOT / "checkpoints/electra-main/training-selection.jsonl")
     api = HfApi()
     if api.whoami()["name"].casefold() != "pradyumna123456":
         raise ValueError("Unexpected Hugging Face account")
     repo = SETTINGS["dataset_id"]
-    api.create_repo(repo,repo_type="dataset",private=False,exist_ok=True)
-    commit = api.upload_folder(repo_id=repo,repo_type="dataset",folder_path=staging,commit_message="Publish audited, group-isolated DaLAJ adaptation and exact training selection")
-    save_json(ROOT/"dataset_manifest.json",{"published":True,"dataset_id":repo,"dataset_revision":commit.oid})
-    print(json.dumps({"dataset_id":repo,"revision":commit.oid}))
+    api.create_repo(repo, repo_type="dataset", private=False, exist_ok=True)
+    commit = api.upload_folder(
+        repo_id=repo,
+        repo_type="dataset",
+        folder_path=staging,
+        commit_message="Publish audited, group-isolated DaLAJ adaptation and exact training selection",
+    )
+    save_json(
+        ROOT / "dataset_manifest.json",
+        {"published": True, "dataset_id": repo, "dataset_revision": commit.oid},
+    )
+    print(json.dumps({"dataset_id": repo, "revision": commit.oid}))

@@ -10,8 +10,7 @@ jobs:
         with:
           python-version: '3.11'
           cache: pip
-      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
-      - run: pip install -r requirements.txt
+      - run: pip install -r requirements-cpu.lock
       - run: python prepare_data.py
       - run: python -m pytest -q
       - name: Audit real corpus
@@ -25,7 +24,6 @@ jobs:
         with:
           python-version: '3.11'
           cache: pip
-      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
-      - run: pip install -r requirements.txt
+      - run: pip install -r requirements-cpu.lock
       - name: Check published artifact when manifest exists
         run: python verify_release.py --allow-unpublished

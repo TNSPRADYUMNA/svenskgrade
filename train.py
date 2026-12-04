@@ -56,6 +56,9 @@ def metrics(rows, scores):
 
 def train(args):
     seed_all(SETTINGS["seed"], args.threads)
+    from sg.audit import audit_data
+
+    audit_data()
     destination = Path(args.output).resolve()
     if destination.exists():
         raise FileExistsError(

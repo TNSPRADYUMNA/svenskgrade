@@ -42,7 +42,7 @@ if __name__ == "__main__":
         result.stdout + result.stderr, encoding="utf-8", newline="\n"
     )
     match = re.search(
-        r"\|\s*([0-9.]+)\s*\|\s*([0-9.]+)\s*\|\s*([0-9.]+)\s*\|\s*([0-9.]+)\s*\|",
+        r"\|\s*([+-]?[0-9.]+)\s*\|\s*([0-9.]+)\s*\|\s*([0-9.]+)\s*\|\s*([0-9.]+)\s*\|",
         result.stdout,
     )
     if match is None:

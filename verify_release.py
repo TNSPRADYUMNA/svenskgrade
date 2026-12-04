@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import tempfile
 
-from huggingface_hub import HfApi
+from huggingface_hub import HfApi, hf_hub_download
 import torch
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
@@ -34,6 +34,28 @@ if __name__ == "__main__":
     )
     if model_info.private or dataset_info.private:
         raise ValueError("Submission artifacts must be public")
+    provenance_path = hf_hub_download(
+        publication["dataset_id"],
+        "provenance.json",
+        repo_type="dataset",
+        revision=publication["dataset_revision"],
+        token=False,
+    )
+    provenance = json.loads(Path(provenance_path).read_text(encoding="utf-8"))
+    from sg.common import sha256
+
+    for split in ("train", "validation", "test"):
+        path = hf_hub_download(
+            publication["dataset_id"],
+            split + ".jsonl",
+            repo_type="dataset",
+            revision=publication["dataset_revision"],
+            token=False,
+        )
+        if sha256(path) != provenance["sha256"][split]:
+            raise ValueError(
+                "Published dataset fingerprint differs from its provenance"
+            )
     tokenizer = AutoTokenizer.from_pretrained(
         publication["model_id"], revision=publication["model_revision"], token=False
     )

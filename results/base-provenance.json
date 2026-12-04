@@ -1,0 +1,10 @@
+{
+  "model": "KBLab/electra-small-swedish-cased-discriminator",
+  "revision": "fe42404c3238a1fccb8e8d8119f3721eb4ac7792",
+  "sha256": {
+    "config.json": "8eb8b9accbeeaac203c1e8222ab6662803d902db39093bb496dccffeee8e04a0",
+    "vocab.txt": "cf103a3207ce9ce64c4d9e306c2cb433e5987b6050a9d869914e1a8e2c781ad6",
+    "tokenizer_config.json": "ed22b327bdf8f4201792175b48bd09695866710913eeabc1c711b061f2065b1c",
+    "pytorch_model.bin": "92f27ad4a3aaa09f662026334f895d4b4811d726857a3c523ec7229b3dd8254b"
+  }
+}

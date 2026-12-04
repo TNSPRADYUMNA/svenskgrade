@@ -1,23 +1,30 @@
 """Generate submission documentation from actual frozen experiment results."""
+
 import json
 from pathlib import Path
 import shutil
 
-from sg.common import ROOT,SETTINGS,read_jsonl,save_json
+from sg.common import ROOT, SETTINGS, read_jsonl, save_json
 
 
 def build():
-    selection = json.loads((ROOT/"results/selection.json").read_text())
-    configuration = json.loads((ROOT/"results/training-config.json").read_text())
-    lexical = json.loads((ROOT/"results/lexical-validation.json").read_text())
-    dalaj = json.loads((ROOT/"results/dalaj-test.json").read_text())
-    public = json.loads((ROOT/"results/public-test.json").read_text())
-    overlap = json.loads((ROOT/"results/public-overlap-audit.json").read_text())
-    table = "| Evaluation | Samples | Spearman | ROC-AUC |\n| --- | ---: | ---: | ---: |\n"
-    for name,result in [("Lexical / DaLAJ validation",lexical),("ELECTRA / DaLAJ validation",selection["validation"]),
-                        ("ELECTRA / cleaned DaLAJ test",dalaj),("ELECTRA / organizer public test",public)]:
+    selection = json.loads((ROOT / "results/selection.json").read_text())
+    configuration = json.loads((ROOT / "results/training-config.json").read_text())
+    lexical = json.loads((ROOT / "results/lexical-validation.json").read_text())
+    dalaj = json.loads((ROOT / "results/dalaj-test.json").read_text())
+    public = json.loads((ROOT / "results/public-test.json").read_text())
+    overlap = json.loads((ROOT / "results/public-overlap-audit.json").read_text())
+    table = (
+        "| Evaluation | Samples | Spearman | ROC-AUC |\n| --- | ---: | ---: | ---: |\n"
+    )
+    for name, result in [
+        ("Lexical / DaLAJ validation", lexical),
+        ("ELECTRA / DaLAJ validation", selection["validation"]),
+        ("ELECTRA / cleaned DaLAJ test", dalaj),
+        ("ELECTRA / organizer public test", public),
+    ]:
         table += f"| {name} | {result['samples']:,} | {result['spearman']:.3f} | {result['roc_auc']:.3f} |\n"
-    report = f'''# Measured experiments
+    report = f"""# Measured experiments
 
 ## Protocol
 
@@ -60,9 +67,9 @@ The model may misjudge uncommon but correct phrases, lexical choice, spelling, p
 - [Numeric public-test error diagnostics](results/public-error-analysis.json)
 
 Original organizer test texts remain in the local download cache. The training-data license and attribution are retained in [NOTICE.md](NOTICE.md). See [paper/paper.pdf](paper/paper.pdf) for the two-page technical report plus references.
-'''
-    (ROOT/"EXPERIMENTS.md").write_text(report,encoding="utf-8",newline="\n")
-    card = f'''---
+"""
+    (ROOT / "EXPERIMENTS.md").write_text(report, encoding="utf-8", newline="\n")
+    card = f"""---
 language:
 - sv
 license: mit
@@ -118,15 +125,23 @@ The targets are heuristics derived from binary judgments. Unusual vocabulary, do
 The original encoder is credited to National Library of Sweden / KBLab; its exact revision and licensing provenance are described in `NOTICE.md`. The fine-tuned artifact and project code are provided under MIT, without removing upstream attributions. Derived training data is CC BY 4.0. Source authors do not endorse the model.
 
 Code, reproduction instructions and paper: https://github.com/TNSPRADYUMNA/svenskgrade . `experiment.json`, `history.json`, and `environment.txt` record the run and exact package versions. No access token or private learner metadata is included.
-'''
-    (ROOT/"cards").mkdir(exist_ok=True)
-    (ROOT/"cards/model.md").write_text(card,encoding="utf-8",newline="\n")
-    shutil.copy2(ROOT/"data/processed/provenance.json",ROOT/"results/data-provenance.json")
-    readme = ROOT/"README.md"
+"""
+    (ROOT / "cards").mkdir(exist_ok=True)
+    (ROOT / "cards/model.md").write_text(card, encoding="utf-8", newline="\n")
+    shutil.copy2(
+        ROOT / "data/processed/provenance.json", ROOT / "results/data-provenance.json"
+    )
+    readme = ROOT / "README.md"
     current = readme.read_text(encoding="utf-8")
     marker = "\n## Measured submission results\n"
-    current = current.split(marker)[0]+marker+"\n"+table+f"\nThe unchanged organizer harness measured **{public['organizer_reported_samples_per_minute']:.0f} samples/minute** including model loading on the recorded CPU. See [EXPERIMENTS.md](EXPERIMENTS.md) and [the short paper](paper/paper.pdf) for scope, failure analysis and reproduction. Private-test performance is unknown.\n"
-    readme.write_text(current,encoding="utf-8",newline="\n")
+    current = (
+        current.split(marker)[0]
+        + marker
+        + "\n"
+        + table
+        + f"\nThe unchanged organizer harness measured **{public['organizer_reported_samples_per_minute']:.0f} samples/minute** including model loading on the recorded CPU. See [EXPERIMENTS.md](EXPERIMENTS.md) and [the short paper](paper/paper.pdf) for scope, failure analysis and reproduction. Private-test performance is unknown.\n"
+    )
+    readme.write_text(current, encoding="utf-8", newline="\n")
     print("Measured report and model card generated")
 
 
