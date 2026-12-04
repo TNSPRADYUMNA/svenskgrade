@@ -9,6 +9,7 @@ from sg.reporting import bundle, ablation_rows, ablation_findings, markdown_tabl
 def build():
     d = bundle()
     c, s, p, t = (d[key] for key in ("config", "selection", "public", "dalaj"))
+    c = {**c, "cpu": d["profile"]["cpu"], "platform": d["profile"]["platform"]}
     metrics = markdown_table(
         ["Evaluation", "N", "Spearman", "ROC-AUC"],
         [
@@ -55,7 +56,7 @@ The corrected pool contains **{d['provenance']['counts']['train']:,} training ro
 
 The broken modal rule is replaced by an explicit infinitive-to-present verb map: `kan läsa → kan läser`, `kan vara → kan är`. Adverbs, unknown words and intervening tokens are skipped. It no longer manufactures `inter`, `ocksår` or maps `vara → varar`. Other augmentation rules remain noisy heuristics.
 
-The [registered experiment plan](results/experiment-plan.json) uses three one-factor, one-epoch ablations against a one-epoch reference, a three-epoch full-data/unfrozen candidate and a bounded Swedish BERT-base CPU pilot. In the no-synthetic comparison, group selection precedes filtering, preserving identical real examples. Every run uses seed 2026 and the same unchanged DaLAJ validation split. The previous release's inspected public test is known; its revised result is **diagnostic, not a newly unseen test**. Public scores/examples do not select checkpoints.
+The [registered experiment plan](results/experiment-plan.json) uses three one-factor, one-epoch ablations against a one-epoch reference, a three-epoch full-data/unfrozen candidate and a bounded Swedish BERT-base CPU pilot. In the no-synthetic comparison, group selection precedes filtering, preserving identical real examples. Every run uses seed 2026 and the same unchanged DaLAJ validation split. Both the DaLAJ and public assignment tests were evaluated for v1. Revised results are **post-selection diagnostics, not newly unseen tests**. Neither test selects the checkpoint.
 
 ## Ablations: what did and did not work
 
@@ -63,7 +64,7 @@ The [registered experiment plan](results/experiment-plan.json) uses three one-fa
 
 {ablation_findings(d)}
 
-The full-data candidate processes all {d['provenance']['counts']['train']:,} rows with zero frozen layers. Swedish BERT-base is pinned to `ce7c3424687f042f1320e0528293d492c82918c4`. Its 4,000-row, one-epoch pilot is explicitly a feasibility experiment, not an equal-budget architecture comparison. No NVIDIA GPU was detected; the user selected local CPU execution. No free-GPU training or CUDA speed is claimed. Exact settings and complete histories: [ablation-results.json](results/ablation-results.json).
+The full-data candidate processes all {d['provenance']['counts']['train']:,} rows with zero frozen layers. Swedish BERT-base is pinned to `ce7c3424687f042f1320e0528293d492c82918c4`. Its 4,000-row, one-epoch pilot is explicitly a feasibility experiment, not an equal-budget architecture comparison. The reported experiments used local CPU; no CUDA device was available. GPU training and inference were not benchmarked. Exact settings and complete histories: [ablation-results.json](results/ablation-results.json).
 
 **Selected candidate: {s['experiment']}**, epoch {s['best_epoch']}, {c['selected_rows']:,} training rows, {c['trainable_parameters']:,}/{c['parameters']:,} trainable/total parameters. Selection maximizes DaLAJ validation ROC-AUC among the completed registered candidates. The selection script does not read public-test data. [Frozen selection](results/selection.json) records the plan and weight hashes.
 

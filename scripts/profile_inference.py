@@ -8,7 +8,7 @@ import subprocess
 import sys
 import time
 
-from sg.common import ROOT, read_jsonl, save_json, write_jsonl, sha256
+from sg.common import ROOT, read_jsonl, save_json, write_jsonl, sha256, cpu_name
 
 
 if __name__ == "__main__":
@@ -24,8 +24,11 @@ if __name__ == "__main__":
         "model_sha256": sha256(ROOT / "model/model.safetensors"),
         "onnx_sha256": sha256(ROOT / "model/model.onnx"),
         "repeats": args.repeats,
+        "inference_threads": 4,
+        "batch_size": 32,
+        "tokenizer_parallelism": "library default",
         "samples": len(rows),
-        "cpu": platform.processor(),
+        "cpu": cpu_name(),
         "platform": platform.platform(),
         "scope": f"Sequential cold subprocesses on the same 120 validation texts, local FP32 weights, no network. Repeats per backend: {args.repeats}. OS file caches are not flushed. Model-load timing includes deferred backend class imports. Not the organizer laptop benchmark.",
         "backends": {},
@@ -49,6 +52,10 @@ if __name__ == "__main__":
                     backend,
                     "--device",
                     "cpu",
+                    "--threads",
+                    "4",
+                    "--batch-size",
+                    "32",
                     "--profile",
                     str(timing),
                 ],

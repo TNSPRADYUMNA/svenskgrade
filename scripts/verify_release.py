@@ -42,6 +42,18 @@ if __name__ == "__main__":
         token=False,
     )
     provenance = json.loads(Path(provenance_path).read_text(encoding="utf-8"))
+    experiment_path = hf_hub_download(
+        publication["model_id"],
+        "experiment.json",
+        revision=publication["model_revision"],
+        token=False,
+    )
+    experiment = json.loads(Path(experiment_path).read_text(encoding="utf-8"))
+    for split in ("train", "validation"):
+        if experiment["data_sha256"][split] != provenance["sha256"][split]:
+            raise ValueError(
+                "Published model was trained against a different dataset revision"
+            )
     from sg.common import sha256
 
     for split in ("train", "validation", "test"):

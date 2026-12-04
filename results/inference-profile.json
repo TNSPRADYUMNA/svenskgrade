@@ -1,0 +1,105 @@
+{
+  "model_sha256": "2130a9dd77615e7abaceae7362b6c07659f57a00f72b125c07969e45be481bec",
+  "onnx_sha256": "1772bbf0ab1415c06ca92d23e8266cef94498b4bbee33fefd861103a9b5083fb",
+  "repeats": 3,
+  "inference_threads": 4,
+  "batch_size": 32,
+  "tokenizer_parallelism": "library default",
+  "samples": 120,
+  "cpu": "13th Gen Intel(R) Core(TM) i7-1355U",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "scope": "Sequential cold subprocesses on the same 120 validation texts, local FP32 weights, no network. Repeats per backend: 3. OS file caches are not flushed. Model-load timing includes deferred backend class imports. Not the organizer laptop benchmark.",
+  "backends": {
+    "torch": {
+      "runs": [
+        {
+          "backend": "torch",
+          "device": "cpu",
+          "inference_threads": 4,
+          "batch_size": 32,
+          "artifact_resolution_seconds": 0.011020700010703877,
+          "backend_import_seconds": 10.988021199998911,
+          "model_load_seconds": 0.46965119999367744,
+          "prediction_and_io_seconds": 0.9533136000100058,
+          "total_internal_seconds": 12.422007399989525,
+          "cold_wall_seconds": 13.562122200004524,
+          "samples_per_minute": 530.8903646361185
+        },
+        {
+          "backend": "torch",
+          "device": "cpu",
+          "inference_threads": 4,
+          "batch_size": 32,
+          "artifact_resolution_seconds": 0.009493299992755055,
+          "backend_import_seconds": 8.203244100004667,
+          "model_load_seconds": 0.35000720000243746,
+          "prediction_and_io_seconds": 0.7999087999924086,
+          "total_internal_seconds": 9.362653999996837,
+          "cold_wall_seconds": 10.417915900005028,
+          "samples_per_minute": 691.1171168118688
+        },
+        {
+          "backend": "torch",
+          "device": "cpu",
+          "inference_threads": 4,
+          "batch_size": 32,
+          "artifact_resolution_seconds": 0.008952900010626763,
+          "backend_import_seconds": 8.880060700001195,
+          "model_load_seconds": 0.35729539999738336,
+          "prediction_and_io_seconds": 0.7741570000071079,
+          "total_internal_seconds": 10.02046669999254,
+          "cold_wall_seconds": 11.098997299995972,
+          "samples_per_minute": 648.7072485370019
+        }
+      ],
+      "median_cold_seconds": 11.098997299995972,
+      "median_samples_per_minute": 648.7072485370019
+    },
+    "onnx": {
+      "runs": [
+        {
+          "backend": "onnx",
+          "device": "cpu",
+          "inference_threads": 4,
+          "batch_size": 32,
+          "artifact_resolution_seconds": 0.011295600008452311,
+          "backend_import_seconds": 0.24959679998573847,
+          "model_load_seconds": 0.1840780999918934,
+          "prediction_and_io_seconds": 0.3929181999992579,
+          "total_internal_seconds": 0.837888899986865,
+          "cold_wall_seconds": 1.0832648999930825,
+          "samples_per_minute": 6646.573705144492
+        },
+        {
+          "backend": "onnx",
+          "device": "cpu",
+          "inference_threads": 4,
+          "batch_size": 32,
+          "artifact_resolution_seconds": 0.008687099994858727,
+          "backend_import_seconds": 0.23779149999609217,
+          "model_load_seconds": 0.17201450001448393,
+          "prediction_and_io_seconds": 0.4493635999970138,
+          "total_internal_seconds": 0.8678571000054944,
+          "cold_wall_seconds": 1.0493178000033367,
+          "samples_per_minute": 6861.600937272869
+        },
+        {
+          "backend": "onnx",
+          "device": "cpu",
+          "inference_threads": 4,
+          "batch_size": 32,
+          "artifact_resolution_seconds": 0.010048900003312156,
+          "backend_import_seconds": 0.2088616999972146,
+          "model_load_seconds": 0.16889130001072772,
+          "prediction_and_io_seconds": 0.3804649999947287,
+          "total_internal_seconds": 0.768267300009029,
+          "cold_wall_seconds": 0.9082641999993939,
+          "samples_per_minute": 7927.2088451849195
+        }
+      ],
+      "median_cold_seconds": 1.0493178000033367,
+      "median_samples_per_minute": 6861.600937272869
+    }
+  },
+  "max_prediction_difference": 1.6828423506920487e-06
+}

@@ -63,7 +63,9 @@ def main():
     from sg.runtime import automatic_device, resolve_artifact
 
     device = automatic_device() if args.device == "auto" else args.device
-    requested_backend = "torch" if device == "cuda" and args.backend == "auto" else args.backend
+    requested_backend = (
+        "torch" if device == "cuda" and args.backend == "auto" else args.backend
+    )
     folder = resolve_artifact(args.model, backend=requested_backend)
     backend = args.backend
     if backend == "auto":
@@ -151,6 +153,8 @@ def main():
             {
                 "backend": backend,
                 "device": device,
+                "inference_threads": args.threads,
+                "batch_size": args.batch_size,
                 "artifact_resolution_seconds": resolved - STARTED,
                 "backend_import_seconds": imported - resolved,
                 "model_load_seconds": loaded - imported,

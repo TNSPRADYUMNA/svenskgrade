@@ -30,10 +30,14 @@ if __name__ == "__main__":
         raise ValueError("Model differs from frozen selection")
     onnx = json.loads((ROOT / "model/onnx-provenance.json").read_text(encoding="utf-8"))
     parity = json.loads((ROOT / "model/onnx-parity.json").read_text(encoding="utf-8"))
-    if (onnx["source_sha256"] != selection["model_sha256"]
-            or onnx["onnx_sha256"] != sha256(ROOT / "model/model.onnx")
-            or parity["max_absolute_error"] > parity["tolerance"]):
-        raise ValueError("ONNX provenance or numerical parity does not match the selected model")
+    if (
+        onnx["source_sha256"] != selection["model_sha256"]
+        or onnx["onnx_sha256"] != sha256(ROOT / "model/model.onnx")
+        or parity["max_absolute_error"] > parity["tolerance"]
+    ):
+        raise ValueError(
+            "ONNX provenance or numerical parity does not match the selected model"
+        )
     names = [
         "model/model.safetensors",
         "model/model.onnx",

@@ -3,9 +3,30 @@ import json
 import os
 from pathlib import Path
 import random
+import platform
 
 ROOT = Path(__file__).resolve().parents[1]
 SETTINGS = json.loads((ROOT / "settings.json").read_text(encoding="utf-8"))
+
+
+def cpu_name():
+    """Record the useful processor model, with a portable identifier fallback."""
+    try:
+        if os.name == "nt":
+            import winreg
+
+            with winreg.OpenKey(
+                winreg.HKEY_LOCAL_MACHINE,
+                r"HARDWARE\DESCRIPTION\System\CentralProcessor\0",
+            ) as key:
+                return winreg.QueryValueEx(key, "ProcessorNameString")[0].strip()
+        if Path("/proc/cpuinfo").exists():
+            for line in Path("/proc/cpuinfo").read_text(encoding="utf-8").splitlines():
+                if line.startswith("model name"):
+                    return line.split(":", 1)[1].strip()
+    except OSError:
+        pass
+    return platform.processor()
 
 
 def sha256(path):

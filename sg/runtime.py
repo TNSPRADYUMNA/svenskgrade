@@ -44,11 +44,31 @@ def resolve_artifact(identifier=None, backend="auto"):
         if not publication.get("published"):
             raise FileNotFoundError("No published trained checkpoint")
         identifier, revision = publication["model_id"], publication["model_revision"]
-    common = ["config.json", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json", "vocab.txt"]
-    weights = ["model.safetensors"] if backend == "torch" else ["model.onnx", "onnx-provenance.json"]
-    folder = Path(snapshot_download(identifier, revision=revision, allow_patterns=common + weights))
+    common = [
+        "config.json",
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "special_tokens_map.json",
+        "vocab.txt",
+    ]
+    weights = (
+        ["model.safetensors"]
+        if backend == "torch"
+        else ["model.onnx", "onnx-provenance.json"]
+    )
+    folder = Path(
+        snapshot_download(
+            identifier, revision=revision, allow_patterns=common + weights
+        )
+    )
     if backend == "auto" and not (folder / "model.onnx").exists():
-        # Legacy HF checkpoints are deliberately supported by the Torch path.
+        # HF safetensors checkpoints are also supported by the Torch path.
         # An execution/load error in a chosen backend is never substituted.
-        folder = Path(snapshot_download(identifier, revision=revision, allow_patterns=common + ["model.safetensors"]))
+        folder = Path(
+            snapshot_download(
+                identifier,
+                revision=revision,
+                allow_patterns=common + ["model.safetensors"],
+            )
+        )
     return folder

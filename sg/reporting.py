@@ -50,6 +50,18 @@ def ablation_findings(data):
         sentences.append(
             f"{factor} changed one-epoch validation ROC-AUC by {delta:+.4f}."
         )
+    full = runs["full-unfrozen"]
+    trajectory = ", ".join(
+        f'{row["validation"]["roc_auc"]:.4f}' for row in full["history"]
+    )
+    sentences.append(
+        f"Full-data validation ROC-AUC by epoch: {trajectory}; best epoch {full['configuration']['best_epoch']}."
+    )
+    if (
+        full["history"][-1]["validation"]["roc_auc"]
+        < full["best"]["validation"]["roc_auc"]
+    ):
+        sentences.append("The final epoch did not improve the selected checkpoint.")
     return (
         " ".join(sentences)
         + " These single-seed, one-epoch comparisons are directional diagnostics, not significance tests. The three-epoch full-data run and smaller-data BERT pilot have different budgets and cannot isolate architecture or dataset-size effects."

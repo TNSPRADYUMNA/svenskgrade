@@ -56,7 +56,7 @@ Output preserves IDs and ordering, with exactly `id` and `score`. This example i
 
 Default `--device auto` uses CUDA if the driver and installed PyTorch support it. Otherwise CPU uses the included **FP32 ONNX export of the same weights**, avoiding PyTorch/Transformers imports at startup. `--backend torch|onnx|auto` and `--device cpu|cuda|auto` provide explicit control. For GPU use, install a CUDA-enabled PyTorch build matching the machine using the [official selector](https://pytorch.org/get-started/locally/); `requirements-cpu.lock` deliberately installs CPU PyTorch. CUDA logic is tested, but no GPU hardware benchmark was available here.
 
-`--model PATH_OR_HUB_ID` overrides the checkpoint. A local `model/` directory is preferred; otherwise the published revision is downloaded. Legacy/user-supplied HF checkpoints without an ONNX export use PyTorch. A selected backend's load/execution failure raises an error; no random model, rule classifier or invented score is substituted. Optional `--profile timings.json` records import, load and prediction stages. Defaults: four CPU threads, batches of 32, bounded 256-text sorting buffer.
+`--model PATH_OR_HUB_ID` overrides the checkpoint. A local `model/` directory is preferred; otherwise the published revision is downloaded. User-supplied HF safetensors checkpoints without an ONNX export use PyTorch. A selected backend's load/execution failure raises an error; no random model, rule classifier or invented score is substituted. Optional `--profile timings.json` records import, load and prediction stages. Defaults: four model-inference threads, batches of 32, bounded 256-text sorting buffer.
 
 All tokens are processed with overlapping 128-token windows (32-token overlap). The score is `0.75 × mean(window scores) + 0.25 × minimum(window scores)`, fixed before test evaluation. Empty/whitespace text explicitly scores zero. Malformed records and lines over two million characters are rejected; output is written atomically. Nothing is silently truncated.
 
@@ -83,7 +83,7 @@ For one independent run:
 python -m scripts.train --output checkpoints/custom --epochs 3 --max-train-rows 0 --freeze-layers 0 --device cpu
 ```
 
-Use `--device cuda` on a configured GPU host. No paid cloud job is started by these scripts. The recorded experiments ran on local CPU; the larger pilot has a smaller budget and cannot establish a fair architecture ranking. **Only DaLAJ validation ROC-AUC selects the final checkpoint.** Public-test scores are diagnostic; the test was already inspected during the previous release. Private-test performance is unknown.
+Use `--device cuda` on a configured GPU host. No paid cloud job is started by these scripts. The recorded experiments ran on local CPU; the larger pilot has a smaller budget and cannot establish a fair architecture ranking. **Only DaLAJ validation ROC-AUC selects the final checkpoint.** Both the DaLAJ and public assignment tests were evaluated during v1. Revised test scores are post-selection diagnostics, not newly unseen tests; neither test selects the model. Private-test performance is unknown.
 
 ## Validation and project layout
 
@@ -108,20 +108,20 @@ Training artifacts and raw data stay out of Git. The standard HF checkpoint and 
 After **all** planned runs finish:
 
 ```bash
-python -m scripts.select_model
-python -m scripts.export_onnx
+python -m pip install -r requirements-export.txt -r requirements-paper.txt
 python -m scripts.train_baseline
-python -m scripts.evaluate_local
-python -m scripts.evaluate_organizer
-python -m scripts.public_diagnostics
-python -m scripts.analyze_errors
-python -m scripts.profile_inference
-python -m scripts.build_release_notes
-python -m scripts.build_report
+python -m scripts.complete_release
 ```
 
-Selection preserves any previous local model and freezes the new weights before public re-evaluation. You can also point `predict.py --model checkpoints/v2-NAME/best` at any completed checkpoint. Export needs `python -m pip install -r requirements-export.txt`; the paper builder additionally needs `requirements-paper.txt`. Inspect all rendered PDF pages before publication.
+The local pipeline selects and freezes the checkpoint, exports ONNX, evaluates, profiles inference, stages the dataset and builds the reports. It never uploads files. Selection preserves any previous local model before replacement. You can also point `predict.py --model checkpoints/v2-NAME/best` at any completed checkpoint. Inspect all rendered PDF pages before publication.
 
 ## Measured submission results
 
-The final report is generated from the completed experiment files; see [EXPERIMENTS.md](EXPERIMENTS.md).
+| Evaluation | N | Spearman | ROC-AUC |
+| --- | --- | --- | --- |
+| Lexical / validation | 4536 | 0.547 | 0.816 |
+| Selected / validation | 4536 | 0.724 | 0.918 |
+| Selected / DaLAJ test | 4228 | 0.716 | 0.914 |
+| Selected / public assignment test | 120 | 0.751 | 0.924 |
+
+Organizer CPU throughput: **8336/minute**, including loading. See [EXPERIMENTS.md](EXPERIMENTS.md) for ablations, startup timings, known misses and limits. Private-test performance is unknown.

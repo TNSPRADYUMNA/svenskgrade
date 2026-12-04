@@ -19,12 +19,13 @@ from reportlab.platypus import (
 )
 
 from sg.common import ROOT
-from sg.reporting import bundle, ablation_rows, ablation_findings
+from sg.reporting import bundle, ablation_rows, ablation_findings, markdown_table
 
 
 def build():
     d = bundle()
     c, s, p, t = (d[key] for key in ("config", "selection", "public", "dalaj"))
+    c = {**c, "cpu": d["profile"]["cpu"], "platform": d["profile"]["platform"]}
     fonts = Path(reportlab_file).parent / "fonts"
     pdfmetrics.registerFont(TTFont("Vera", str(fonts / "Vera.ttf")))
     pdfmetrics.registerFont(TTFont("VeraBold", str(fonts / "VeraBd.ttf")))
@@ -79,9 +80,7 @@ def build():
             )
         )
         story.extend([item, Spacer(1, 6)])
-        markdown.append(
-            "\n".join(" | ".join(str(cell) for cell in row) for row in rows)
-        )
+        markdown.append(markdown_table(rows[0], rows[1:]))
 
     story.append(Paragraph("SvenskGrade: Swedish<br/>Grammaticality Scoring", title))
     paragraph(
@@ -89,7 +88,7 @@ def build():
     )
     section(
         "1. Approach and data",
-        f"We fine-tune a Swedish single-logit encoder and apply sigmoid to estimate acceptability. The selected checkpoint has {c['parameters']:,} parameters, below 1.3B. The registered experiments compare KBLab ELECTRA-small [1,2] with a bounded Swedish BERT-base pilot [4]. Real data is DaLAJ-GED-SuperLim 2.0 [3], CC BY 4.0. Binary labels map to heuristic 0.95/0.35 targets, not independently graded continuous grammar ratings.",
+        f"We choose native Swedish encoders for CPU feasibility and direct scalar prediction. We fine-tune a single-logit encoder and apply sigmoid to estimate acceptability. The selected checkpoint has {c['parameters']:,} parameters, below 1.3B. The registered experiments compare KBLab ELECTRA-small [1,2] with a bounded Swedish BERT-base pilot [4]. Real data is DaLAJ-GED-SuperLim 2.0 [3], CC BY 4.0. Binary labels map to heuristic 0.95/0.35 targets, not independently graded continuous grammar ratings.",
     )
     paragraph(
         f"Unicode/whitespace normalization, corrected-variant grouping, contradictory-label removal and higher-priority held-out group exclusion preserve original partitions. The corrected pool has {d['provenance']['counts']['train']:,} training rows ({d['provenance']['synthetic_training_rows']:,} tagged synthetic), 4,536 validation and 4,228 test rows. Validation/test hashes are unchanged. Learner-background metadata is omitted. Modal augmentation now uses explicit verb pairs (läsa/läser; vara/är), skipping adverbs and unknown words. The old unrestricted suffix rule manufactured non-words; it was removed before retraining. Other heuristic edits remain noisy."
@@ -104,13 +103,13 @@ def build():
     )
     section("3. What did and did not work", ablation_findings(d))
     paragraph(
-        f"Candidate <b>{s['experiment']}</b>, epoch {s['best_epoch']}, maximized DaLAJ validation ROC-AUC across the registered completed runs. It uses {c['selected_rows']:,} rows and {c['trainable_parameters']:,} trainable parameters. Selection never reads organizer test data. Exact configurations, histories, group IDs, seeds and hashes are public. No CUDA GPU was available; the user selected local CPU. No free-GPU result is claimed."
+        f"Candidate <b>{s['experiment']}</b>, epoch {s['best_epoch']}, maximized DaLAJ validation ROC-AUC across the registered completed runs. It uses {c['selected_rows']:,} rows and {c['trainable_parameters']:,} trainable parameters. Selection never reads organizer test data. Exact configurations, histories, group IDs, seeds and hashes are public. All runs used local CPU; no CUDA device was available. GPU hardware performance was not evaluated."
     )
     story.append(PageBreak())
     story.append(Paragraph("Evaluation, speed and limitations", title))
     section(
         "4. Final evaluation",
-        "The unchanged organizer harness [5] runs the required JSONL predictor and times imports, model loading and inference. The public test was already inspected for v1; revised scores are diagnostic, not a newly unseen test. No public-test scores selected the model. The private test remains unavailable.",
+        "The unchanged organizer harness [5] runs the required JSONL predictor and times imports, model loading and inference. Both DaLAJ and public assignment tests were evaluated for v1 and are reused here for post-selection diagnostics. Only DaLAJ validation selects the model. The private assignment test remains unavailable.",
     )
     table(
         [
@@ -130,14 +129,14 @@ def build():
     profile = d["profile"]["backends"]
     section(
         "5. Startup and inference speed",
-        f"On {escape(c['cpu'])}, {escape(c['platform'])}, four CPU threads, the organizer measured {p['organizer_reported_seconds']:.1f}s and {p['organizer_reported_samples_per_minute']:.0f} samples/minute for 120 texts. The 4,228-text test took {t['cold_seconds']:.2f}s ({t['samples_per_minute']:.0f}/minute). We profile three sequential cold subprocesses per backend on the same 120 validation texts, with local FP32 weights and no concurrent training. Median PyTorch startup-plus-inference: {profile['torch']['median_cold_seconds']:.3f}s; ONNX: {profile['onnx']['median_cold_seconds']:.3f}s. Stage timings separate imports, loading and scoring. Maximum score difference: {d['profile']['max_prediction_difference']:.8f}. CPU ONNX avoids heavy training-library imports; CUDA is automatically selected when supported, but was not hardware-tested. The external baseline's 714/minute used different hardware, so it is not a controlled speed comparison.",
+        f"On {escape(c['cpu'])}, {escape(c['platform'])}, four model-inference threads, the organizer measured {p['organizer_reported_seconds']:.1f}s and {p['organizer_reported_samples_per_minute']:.0f} samples/minute for 120 texts. The 4,228-text test took {t['cold_seconds']:.2f}s ({t['samples_per_minute']:.0f}/minute). We profile three sequential cold subprocesses per backend on the same 120 validation texts, with local FP32 weights and no concurrent training. Median PyTorch startup-plus-inference: {profile['torch']['median_cold_seconds']:.3f}s; ONNX: {profile['onnx']['median_cold_seconds']:.3f}s. Stage timings separate imports, loading and scoring. Maximum score difference: {d['profile']['max_prediction_difference']:.8f}. CPU ONNX avoids heavy training-library imports; CUDA is automatically selected when supported, but was not hardware-tested. The external baseline's 714/minute used different hardware, so it is not a controlled speed comparison.",
     )
     paragraph(
-        "Long texts use complete 128-token windows with overlap 32; score = .75 window mean + .25 minimum. This fixed rule can miss cross-window/discourse errors. The same HF weights are exported in FP32; export/reload tests cover empty and long text. No alternative classifier is substituted on failures."
+        "Long texts use complete 128-token windows with overlap 32; score = .75 window mean + .25 minimum. This fixed rule can miss cross-window/discourse errors. The same HF weights are exported in FP32; export/reload tests cover empty and long text. Prediction errors are reported explicitly."
     )
     section(
         "6. Verified misses and remaining limits",
-        f"The original model scored 16/60 poor public texts above .8; its maximum was .883900. Revised: {d['misses']['poor_above_0_8']}/60 above .8, maximum {d['misses']['maximum_score']:.6f}. The following reviewer-supplied examples are verified against organizer labels; issues refer to ordinary/formal Swedish.",
+        f"The original model scored 16/60 poor public texts above .8; its maximum was .883900. Revised: {d['misses']['poor_above_0_8']}/60 above .8, maximum {d['misses']['maximum_score']:.6f}. Four public-assignment examples, verified against organizer labels, illustrate remaining misses in ordinary/formal Swedish.",
     )
     table(
         [

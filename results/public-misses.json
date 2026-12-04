@@ -1,0 +1,37 @@
+{
+  "poor_texts": 60,
+  "poor_above_0_8": 13,
+  "maximum_score": 0.9299372151934849,
+  "minimum_score": 0.31238956726538536,
+  "examples": [
+    {
+      "id": 134,
+      "text": "Bil stod parkerad utanför huset hela natten.",
+      "problem": "missing article in ordinary prose",
+      "label": "poor",
+      "prediction": 0.922725198254701
+    },
+    {
+      "id": 250,
+      "text": "Oss två borde prata.",
+      "problem": "subject pronoun case in formal Swedish",
+      "label": "poor",
+      "prediction": 0.9116381586900387
+    },
+    {
+      "id": 325,
+      "text": "Fönstren är smutsig.",
+      "problem": "plural agreement",
+      "label": "poor",
+      "prediction": 0.9270328102607723
+    },
+    {
+      "id": 487,
+      "text": "Företaget planerar att anställa mer utvecklare nästa år.",
+      "problem": "mer instead of fler for countable plural",
+      "label": "poor",
+      "prediction": 0.922120491676942
+    }
+  ],
+  "interpretation": "Known organizer-labelled poor examples; diagnostic only. A score is not a calibrated percentage of grammatical correctness. Low-scoring source-labelled good DaLAJ sentences are not automatically model errors: annotation noise must be considered."
+}

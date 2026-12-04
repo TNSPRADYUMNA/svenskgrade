@@ -13,15 +13,22 @@
     "duplicate_normalized_text": 148,
     "heldout_related_group": 33
   },
-  "synthetic_training_rows": 4199,
+  "synthetic_training_rows": 4222,
+  "augmentation_version": "2: explicit infinitive-to-present verb whitelist",
+  "synthetic_error_counts": {
+    "gender": 529,
+    "duplication": 2959,
+    "agreement": 705,
+    "modal_inflection": 29
+  },
   "counts": {
-    "train": 38278,
+    "train": 38301,
     "validation": 4536,
     "test": 4228
   },
   "class_counts": {
     "train": {
-      "poor": 21490,
+      "poor": 21513,
       "good": 16788
     },
     "validation": {
@@ -34,7 +41,7 @@
     }
   },
   "sha256": {
-    "train": "2365c3dc0b8cbbf6c61a5e4534035fca37ea1bb1f4a60c7a0e857abc5751f015",
+    "train": "34eafd51c07c8c8a9c85568e139af3a7a593aafd6c405ab2a85592d80dca9506",
     "validation": "65eee94d793ed1ae4df73456cf174910db1035692f1313b183e7e1653b69049d",
     "test": "0af9cac9b709954493bb1f2308c4fb6454b289f97666317dff14821e482c461c"
   },

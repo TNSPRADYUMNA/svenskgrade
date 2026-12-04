@@ -1,37 +1,73 @@
-# SvenskGrade: Compact Swedish Grammaticality Scoring
+# SvenskGrade: Swedish Grammaticality Scoring
 
-## 1. Approach
+<b>Technical report, revised.</b> A reproducible compact scorer, controlled training ablations and explicit error/startup analysis.
 
-We adapt KBLab's Swedish ELECTRA-small discriminator [1,2] into a single-logit sequence scorer with 16,083,841 parameters. The score is sigmoid(logit). This compact native-Swedish encoder was chosen for CPU feasibility and a substantially smaller model than the 1.3B-parameter ceiling; it is not assumed to outperform larger encoders. A lexical TF-IDF/Ridge baseline provides a simpler alternative. No task-specific model from another submission is reused.
+## 1. Approach and data
 
-## 2. Data and targets
+We choose native Swedish encoders for CPU feasibility and direct scalar prediction. We fine-tune a single-logit encoder and apply sigmoid to estimate acceptability. The selected checkpoint has 16,083,841 parameters, below 1.3B. The registered experiments compare KBLab ELECTRA-small [1,2] with a bounded Swedish BERT-base pilot [4]. Real data is DaLAJ-GED-SuperLim 2.0 [3], CC BY 4.0. Binary labels map to heuristic 0.95/0.35 targets, not independently graded continuous grammar ratings.
 
-The source is DaLAJ-GED-SuperLim 2.0 [3], containing learner sentences, expert corrections and coursebook examples, licensed CC BY 4.0. We normalize Unicode/whitespace, join identical texts and recoverable corrected variants into groups, remove conflicting labels, and purge lower-priority records when a related group occurs in validation or test. Retained records keep their original partition. Learner background metadata is omitted. Correct/incorrect annotations map to heuristic targets 0.95/0.35; these are not independently graded human scores.
+Unicode/whitespace normalization, corrected-variant grouping, contradictory-label removal and higher-priority held-out group exclusion preserve original partitions. The corrected pool has 38,301 training rows (4,222 tagged synthetic), 4,536 validation and 4,228 test rows. Validation/test hashes are unchanged. Learner-background metadata is omitted. Modal augmentation now uses explicit verb pairs (läsa/läser; vara/är), skipping adverbs and unknown words. The old unrestricted suffix rule manufactured non-words; it was removed before retraining. Other heuristic edits remain noisy.
 
-## 3. Training and reproducibility
+## 2. Training and experiment design
 
-We freeze the embeddings and first six of twelve encoder blocks and fine-tune the upper blocks and new scoring head. AdamW uses learning rate 3e-5, weight decay 0.01, 10% warm-up and cosine decay, three epochs, batch size 24, gradient clipping at 1.0 and seed 2026. Soft-target binary cross entropy is combined with a 0.1-weight, 0.5-margin ranking term for different-score variants sharing a batch group. The best epoch is selected by validation ROC-AUC (epoch 3). Source revisions, dependency versions, data hashes and selection fingerprints are recorded.
+Seed 2026; AdamW 3e-5, weight decay .01, 10% warm-up/cosine decay, gradient clip 1.0, length 128. Matched runs use batch 24 and one epoch. Reference: 16,000 whole-group-selected rows, embeddings/first six layers frozen, BCE plus .1-weight/.5-margin ranking. One factor changes per ablation. No-synthetic filtering happens after identical group selection, preserving the real examples. The all-data/unfrozen run uses three epochs. The BERT pilot uses 4,000 rows, one epoch and batch 8 on CPU; it is not an equal-budget architecture comparison.
 
-## 4. Experiments
+| Run | Rows | Epochs | Val AUC | Val Spearman |
+| --- | --- | --- | --- | --- |
+| reference | 16000 | 1 | 0.8646 | 0.6310 |
+| no-synthetic | 14222 | 1 | 0.8695 | 0.6396 |
+| no-ranking | 16000 | 1 | 0.8741 | 0.6475 |
+| unfrozen | 16000 | 1 | 0.8867 | 0.6693 |
+| full-unfrozen | 38301 | 3 | 0.9184 | 0.7243 |
+| bert-base-pilot | 4000 | 1 | 0.9088 | 0.7076 |
 
-We compare a character-ngram TF-IDF/Ridge baseline (3-5 character ngrams; alpha 10) with the adapted encoder on identical selected training data. The organizer's 120-example public test is downloaded and scored only after checkpoint selection is frozen. The unmodified organizer evaluate.py invokes our required predict.py interface and includes imports, model loading, tokenization and inference in its timing. No private-test result is available.
 
-## 5. Speed and passage handling
+## 3. What did and did not work
 
-On Intel64 Family 6 Model 186 Stepping 3, GenuineIntel (Windows-10-10.0.26300-SP0), using CPU FP32, four PyTorch threads and inference batches of 32, the organizer reported 13.0 seconds and 555 samples/minute for its 120 inputs. Its printed seconds are rounded to 0.1 s. Longer inputs are fully covered by 128-token windows with overlap 32. Scores combine 0.75 times the window mean and 0.25 times the minimum. This fixed rule limits dilution of local errors; it is not tuned on the organizer test. Hardware differs from the published starter baseline, so their speeds are not directly comparable.
+Removing synthetic examples changed one-epoch validation ROC-AUC by +0.0050. Removing ranking loss changed one-epoch validation ROC-AUC by +0.0095. Unfreezing all encoder layers changed one-epoch validation ROC-AUC by +0.0221. Full-data validation ROC-AUC by epoch: 0.9093, 0.9180, 0.9184; best epoch 3. These single-seed, one-epoch comparisons are directional diagnostics, not significance tests. The three-epoch full-data run and smaller-data BERT pilot have different budgets and cannot isolate architecture or dataset-size effects.
 
-## 6. Limitations and error analysis
+Candidate <b>full-unfrozen</b>, epoch 3, maximized DaLAJ validation ROC-AUC across the registered completed runs. It uses 38,301 rows and 16,083,841 trainable parameters. Selection never reads organizer test data. Exact configurations, histories, group IDs, seeds and hashes are public. All runs used local CPU; no CUDA device was available. GPU hardware performance was not evaluated.
 
-Binary annotations cannot establish fine-grained score calibration. Lexical/source cues, rare names, valid unusual constructions, and spelling or punctuation can be confused with grammar. Noisy training-only corruptions may create false negatives. Correction grouping is limited by recoverable source annotations, and exact matching does not remove all semantic overlap. One training seed and a small organizer public test limit confidence in generalization. A DaLAJ example labeled good (target 0.95) received 0.33: &quot;Jag tror ge att det skulle vara bra för oss att pengar men jag tror att det blir bättre för er att vi köper en present.&quot;. A DaLAJ example labeled good (target 0.95) received 0.33: &quot;Därmed blev jobbet försörjningen och allt svårare att klara blev sig.&quot;.
+## 4. Final evaluation
 
-## References
+The unchanged organizer harness [5] runs the required JSONL predictor and times imports, model loading and inference. Both DaLAJ and public assignment tests were evaluated for v1 and are reused here for post-selection diagnostics. Only DaLAJ validation selects the model. The private assignment test remains unavailable.
 
-[1] KBLab / National Library of Sweden. Swedish ELECTRA-small discriminator. Pinned revision fe42404c3238a1fccb8e8d8119f3721eb4ac7792. https://huggingface.co/KBLab/electra-small-swedish-cased-discriminator
+| Evaluation | N | Spearman | ROC-AUC |
+| --- | --- | --- | --- |
+| TF-IDF/Ridge / validation | 4536 | 0.547 | 0.816 |
+| Selected / validation | 4536 | 0.724 | 0.918 |
+| Selected / DaLAJ test | 4228 | 0.716 | 0.914 |
+| Selected / public assignment test | 120 | 0.751 | 0.924 |
 
-[2] Clark, K., Luong, M.-T., Le, Q. V., and Manning, C. D. (2020). ELECTRA: Pre-training Text Encoders as Discriminators Rather Than Generators. https://arxiv.org/abs/2003.10555
 
-[3] Volodina, E., Ali Mohammed, Y., Berdicevskis, A., Bouma, G., and Öhman, J. (2023). DaLAJ-GED: a dataset for Grammatical Error Detection tasks on Swedish. NLP4CALL, 94-101. https://aclanthology.org/2023.nlp4call-1.11/ . Dataset release: https://doi.org/10.23695/kxvz-tx42 (CC BY 4.0).
+## 5. Startup and inference speed
 
-[4] Malmsten, M., Börjeson, L., and Haffenden, C. (2020). Playing with Words at the National Library of Sweden - Making a Swedish BERT. https://arxiv.org/abs/2007.01658
+On 13th Gen Intel(R) Core(TM) i7-1355U, Windows-10-10.0.26300-SP0, four model-inference threads, the organizer measured 0.9s and 8336 samples/minute for 120 texts. The 4,228-text test took 15.62s (16240/minute). We profile three sequential cold subprocesses per backend on the same 120 validation texts, with local FP32 weights and no concurrent training. Median PyTorch startup-plus-inference: 11.099s; ONNX: 1.049s. Stage timings separate imports, loading and scoring. Maximum score difference: 0.00000168. CPU ONNX avoids heavy training-library imports; CUDA is automatically selected when supported, but was not hardware-tested. The external baseline's 714/minute used different hardware, so it is not a controlled speed comparison.
 
-[5] AI Sweden assignment and public evaluation interface. https://github.com/nicher92/swedish_correctness_classifier . Revision a3f4f81b16694473f528975f20939e4ca586c88a.
+Long texts use complete 128-token windows with overlap 32; score = .75 window mean + .25 minimum. This fixed rule can miss cross-window/discourse errors. The same HF weights are exported in FP32; export/reload tests cover empty and long text. Prediction errors are reported explicitly.
+
+## 6. Verified misses and remaining limits
+
+The original model scored 16/60 poor public texts above .8; its maximum was .883900. Revised: 13/60 above .8, maximum 0.929937. Four public-assignment examples, verified against organizer labels, illustrate remaining misses in ordinary/formal Swedish.
+
+| Organizer-labelled poor text | Issue | Old | Revised |
+| --- | --- | --- | --- |
+| Bil stod parkerad utanför huset hela natten. | missing article in ordinary prose | 0.88 | 0.92 |
+| Oss två borde prata. | subject pronoun case in formal Swedish | 0.88 | 0.91 |
+| Fönstren är smutsig. | plural agreement | 0.88 | 0.93 |
+| Företaget planerar att anställa mer utvecklare nästa år. | mer instead of fler for countable plural | 0.87 | 0.92 |
+
+
+The earlier paper's malformed DaLAJ sentences labelled good are removed as model-error evidence: their low scores may expose annotation noise. Binary/heuristic targets do not calibrate continuous scores. Label noise, register/domain cues, imperfect corruptions and cross-window errors remain. One seed and short ablations cannot establish significance or later convergence; the smaller-budget BERT pilot does not isolate architecture effects. The inspected public set is small. Not intended for consequential learner assessment.
+
+[1] KBLab. Swedish ELECTRA-small discriminator. https://huggingface.co/KBLab/electra-small-swedish-cased-discriminator . Revision fe42404c3238a1fccb8e8d8119f3721eb4ac7792.
+
+[2] Clark et al. (2020). ELECTRA: Pre-training Text Encoders as Discriminators Rather Than Generators. https://arxiv.org/abs/2003.10555 .
+
+[3] Volodina, Ali Mohammed, Berdicevskis, Bouma and Öhman (2023). DaLAJ-GED: a dataset for Grammatical Error Detection tasks on Swedish. NLP4CALL, 94-101. https://aclanthology.org/2023.nlp4call-1.11/ . Data: https://doi.org/10.23695/kxvz-tx42 (CC BY 4.0).
+
+[4] Malmsten, Börjeson and Haffenden (2020). Playing with Words at the National Library of Sweden - Making a Swedish BERT. https://arxiv.org/abs/2007.01658 . KBLab/bert-base-swedish-cased revision ce7c3424687f042f1320e0528293d492c82918c4.
+
+[5] AI Sweden assignment and evaluation interface. https://github.com/nicher92/swedish_correctness_classifier . Revision a3f4f81b16694473f528975f20939e4ca586c88a.
+
+Code, experiment plan, histories, profiles and paper: https://github.com/TNSPRADYUMNA/svenskgrade . Model: https://huggingface.co/pradyumna123456/svenskgrade-electra-small . Data: https://huggingface.co/datasets/pradyumna123456/svenskgrade-dalaj . Exact published revisions: hub_manifest.json. Reproducible downstream fine-tuning from pinned pretrained encoders; upstream pretraining is outside this work.

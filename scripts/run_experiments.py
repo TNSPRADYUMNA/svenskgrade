@@ -98,6 +98,18 @@ def main():
         configuration = json.loads(
             (destination / "training_config.json").read_text(encoding="utf-8")
         )
+        if configuration["data_sha256"]["train"] != plan["data_sha256"]:
+            raise ValueError(
+                "Experiment used a different training pool from the registered plan"
+            )
+        if (
+            summary
+            and configuration["data_sha256"]
+            != summary[0]["configuration"]["data_sha256"]
+        ):
+            raise ValueError(
+                "Corpus fingerprints differ across the registered experiments"
+            )
         history = json.loads((destination / "history.json").read_text(encoding="utf-8"))
         if len(history) != configuration["epochs"]:
             raise RuntimeError(f"Experiment has not completed: {name}")

@@ -19,6 +19,13 @@ if __name__ == "__main__":
         ROOT / "results/experiment-plan.json"
     ):
         raise ValueError("The registered experiment plan has not finished")
+    expected_data = results["runs"][0]["configuration"]["data_sha256"]
+    if expected_data["train"] != plan["data_sha256"] or any(
+        run["configuration"]["data_sha256"] != expected_data for run in results["runs"]
+    ):
+        raise ValueError(
+            "Candidate data fingerprints do not match the registered experiment pool"
+        )
     winner = max(
         results["runs"],
         key=lambda run: (run["best"]["validation"]["roc_auc"], run["name"]),
@@ -54,7 +61,7 @@ if __name__ == "__main__":
             ),
             "selection_rule": plan["selection_rule"],
             "plan_sha256": results["plan_sha256"],
-            "public_test_disclosure": "The previous release's public test had already been inspected. No public-test metric or example was used by this selection script, training or validation. Post-selection public evaluation is diagnostic, not a new unseen test.",
+            "public_test_disclosure": "The previous release's DaLAJ and public assignment tests had already been evaluated. Neither test is used by this selection script or training. Revised test evaluations are post-selection diagnostics, not newly unseen tests.",
         },
     )
     shutil.copy2(experiment / "history.json", ROOT / "results/training-history.json")

@@ -11,7 +11,7 @@ import time
 from scipy.stats import spearmanr
 from sklearn.metrics import mean_absolute_error, roc_auc_score
 
-from sg.common import ROOT, read_jsonl, save_json, write_jsonl
+from sg.common import ROOT, read_jsonl, save_json, write_jsonl, cpu_name
 
 
 def evaluate(rows, output, prediction_output, model=None):
@@ -44,7 +44,7 @@ def evaluate(rows, output, prediction_output, model=None):
         "cold_seconds": seconds,
         "samples_per_minute": len(rows) / seconds * 60,
         "platform": platform.platform(),
-        "cpu": platform.processor(),
+        "cpu": cpu_name(),
         "timing_scope": "Entire predict.py subprocess, including imports, model loading, tokenization and scoring",
     }
     save_json(output, record)

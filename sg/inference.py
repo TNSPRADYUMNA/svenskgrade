@@ -75,7 +75,7 @@ def load_model(identifier=None, device="cpu"):
             )
             if not publication.get("published"):
                 raise FileNotFoundError(
-                    "No trained local model. Run train.py, or download the published model when hub_manifest.json is available."
+                    "No trained local model. Run python -m scripts.train, or download the published model when hub_manifest.json is available."
                 )
             identifier, revision = (
                 publication["model_id"],

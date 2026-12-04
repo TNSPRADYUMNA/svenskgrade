@@ -199,9 +199,23 @@ def test_onnx_matches_torch_and_preserves_long_text(tiny_model):
     (tiny_model / "model.safetensors").unlink()
     source, target = tiny_model / "input.jsonl", tiny_model / "scores.jsonl"
     source.write_text('{"id":"onnx-only","text":"Den gamla bron."}\n', encoding="utf-8")
-    subprocess.run([sys.executable, str(ROOT / "predict.py"), "--input", str(source),
-                    "--output", str(target), "--model", str(tiny_model), "--device", "cpu"],
-                   cwd=ROOT, check=True, timeout=30)
+    subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "predict.py"),
+            "--input",
+            str(source),
+            "--output",
+            str(target),
+            "--model",
+            str(tiny_model),
+            "--device",
+            "cpu",
+        ],
+        cwd=ROOT,
+        check=True,
+        timeout=30,
+    )
     assert read_jsonl(target)[0]["id"] == "onnx-only"
 
 
@@ -252,7 +266,7 @@ def test_canonical_json_bytes(tmp_path):
 def test_real_partition_isolation_when_available():
     folder = ROOT / "data/processed"
     if not (folder / "train.jsonl").exists():
-        pytest.skip("Run prepare_data.py to audit the real corpus")
+        pytest.skip("Run python -m scripts.prepare_data to audit the real corpus")
     plan = ROOT / "results/experiment-plan.json"
     if plan.exists():
         registered = json.loads(plan.read_text(encoding="utf-8"))

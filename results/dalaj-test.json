@@ -1,11 +1,11 @@
 {
   "samples": 4228,
-  "spearman": 0.6489884789957882,
-  "roc_auc": 0.8747574412839467,
-  "mae": 0.17380341787240133,
-  "cold_seconds": 30.79280120000476,
-  "samples_per_minute": 8238.28914921715,
+  "spearman": 0.7161984345342557,
+  "roc_auc": 0.9135677312128215,
+  "mae": 0.13567666246100077,
+  "cold_seconds": 15.620709499984514,
+  "samples_per_minute": 16239.97936843083,
   "platform": "Windows-10-10.0.26300-SP0",
-  "cpu": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel",
+  "cpu": "13th Gen Intel(R) Core(TM) i7-1355U",
   "timing_scope": "Entire predict.py subprocess, including imports, model loading, tokenization and scoring"
 }

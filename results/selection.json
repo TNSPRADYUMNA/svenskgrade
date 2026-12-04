@@ -1,13 +1,16 @@
 {
-  "frozen_at": "2026-12-04T04:51:42.998970+00:00",
+  "frozen_at": "2026-12-04T16:13:20.370716+00:00",
+  "experiment": "full-unfrozen",
   "best_epoch": 3,
   "validation": {
-    "spearman": 0.6599856208404453,
-    "roc_auc": 0.8812982838988619,
-    "rmse": 0.2252946877685963,
+    "spearman": 0.7242590155468575,
+    "roc_auc": 0.9184314187351017,
+    "rmse": 0.20649937934046667,
     "samples": 4536
   },
-  "model_sha256": "1f24ce0acf8f92768aa65ab7c7c1c7559000102d7c5596f8d21d759c0dfe1461",
-  "training_selection_sha256": "4d6307effa9560188ae266ba8f8a74cb4756f1aebfa59dc3caba5963036ac350",
-  "selection_rule": "Highest DaLAJ validation ROC-AUC; no organizer test used"
+  "model_sha256": "2130a9dd77615e7abaceae7362b6c07659f57a00f72b125c07969e45be481bec",
+  "training_selection_sha256": "17f6acb84db8aa76fea13bf12c160d4650df544fb062636c3c93d9d76bc26346",
+  "selection_rule": "Highest DaLAJ validation ROC-AUC among completed corrected-data candidates; no public-test selection",
+  "plan_sha256": "7fa61c0e23fb5f0a825a51d55e40e86fccaa86889e5e8292ed2db592f697eb78",
+  "public_test_disclosure": "The previous release's DaLAJ and public assignment tests had already been evaluated. Neither test is used by this selection script or training. Revised test evaluations are post-selection diagnostics, not newly unseen tests."
 }

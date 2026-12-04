@@ -5,40 +5,40 @@
       "description": "morphology",
       "poor_examples": 764,
       "correct_reference_examples": 2153,
-      "roc_auc_against_correct": 0.8966585648176294,
-      "mean_poor_score": 0.49230753423655843
+      "roc_auc_against_correct": 0.9360681430756549,
+      "mean_poor_score": 0.4484718491449881
     },
     {
       "category": "S",
       "description": "syntax",
       "poor_examples": 494,
       "correct_reference_examples": 2153,
-      "roc_auc_against_correct": 0.8803660648638281,
-      "mean_poor_score": 0.5208875950772752
+      "roc_auc_against_correct": 0.9100501888899963,
+      "mean_poor_score": 0.5061683172643008
     },
     {
       "category": "O",
       "description": "orthography",
       "poor_examples": 356,
       "correct_reference_examples": 2153,
-      "roc_auc_against_correct": 0.8862052949372968,
-      "mean_poor_score": 0.5213093150700077
+      "roc_auc_against_correct": 0.9329195739417693,
+      "mean_poor_score": 0.456202513104832
     },
     {
       "category": "L",
       "description": "lexical choice",
       "poor_examples": 446,
       "correct_reference_examples": 2153,
-      "roc_auc_against_correct": 0.8437574851234797,
-      "mean_poor_score": 0.5606342673034411
+      "roc_auc_against_correct": 0.8804067324975684,
+      "mean_poor_score": 0.5509552286343966
     },
     {
       "category": "P",
       "description": "punctuation",
       "poor_examples": 179,
       "correct_reference_examples": 2153,
-      "roc_auc_against_correct": 0.8804759890707263,
-      "mean_poor_score": 0.520818210846885
+      "roc_auc_against_correct": 0.9191617776416952,
+      "mean_poor_score": 0.4887676897253206
     }
   ],
   "scope": "Overlapping source error tags; each compared with all retained correct DaLAJ test examples. Diagnostic only; no model retuning."

@@ -10,6 +10,7 @@ from scipy.stats import spearmanr
 from sklearn.metrics import roc_auc_score
 
 from sg.common import ROOT, read_jsonl, save_json, sha256
+from scripts.prepare_data import normalize
 
 if __name__ == "__main__":
     selection = json.loads(
@@ -73,14 +74,18 @@ if __name__ == "__main__":
         "organizer_reported_samples_per_minute": float(match[4]),
         "timing_scope": "Unmodified organizer evaluate.py; cold predict.py subprocess including model loading; printed time rounded to 0.1 second",
         "model_sha256": selection["model_sha256"],
-        "onnx_sha256": sha256(ROOT / "model/model.onnx") if (ROOT / "model/model.onnx").exists() else None,
+        "onnx_sha256": (
+            sha256(ROOT / "model/model.onnx")
+            if (ROOT / "model/model.onnx").exists()
+            else None
+        ),
         "runtime": "Default predictor automatic device/backend policy; recorded run on CPU uses FP32 ONNX",
     }
     save_json(ROOT / "results/public-test.json", metrics)
     training = read_jsonl(ROOT / "data/processed/train.jsonl")
-    train_texts = {row["text"].casefold() for row in training}
+    train_texts = {normalize(row["text"]).casefold() for row in training}
     overlaps = [
-        row["id"] for row in inputs if row["text"].strip().casefold() in train_texts
+        row["id"] for row in inputs if normalize(row["text"]).casefold() in train_texts
     ]
     save_json(
         ROOT / "results/public-overlap-audit.json",
